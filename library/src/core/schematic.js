@@ -16,6 +16,15 @@
 // Blocks), so the file pastes with //schem load + //paste. TileEntities keep
 // schematic-relative x/y/z, which both read. No WEOrigin/WEOffset: //paste
 // puts the low north-west corner at your feet.
+//
+// Metadata: Data holds one full byte per block (not a nibble), and AddData,
+// when present, the high byte: meta = Data[i] | AddData[i] << 8. Schematica
+// (SchematicAlpha.readMetadata), worldedit-gtnh (SchematicReader) and the
+// Matter Manipulator's import (SchematicData) all read it that way, and
+// EndlessIDs (in GTNH) stores metas up to 65535 in the world. GregTech frame
+// boxes need it: gregtech:gt.blockframes uses the material ID as meta (Bronze
+// is 300). AddData is written only when some meta passes 255, so other files
+// stay as they were.
 import { encode, decode, byte, short, int, byteArray, list, TAG } from "./nbt.js";
 import { MULTIPART_BLOCK } from "./microblocks.js";
 
@@ -24,7 +33,7 @@ export class Structure {
     this.width = width; this.height = height; this.length = length;
     const n = width * height * length;
     this.ids = new Uint8Array(n);
-    this.meta = new Uint8Array(n);
+    this.meta = new Uint16Array(n);
     this.names = ["minecraft:air"]; // local id -> registry name
     this.idOf = new Map([["minecraft:air", 0]]);
     this.parts = new Map(); // index -> Forge Multipart parts (see microblocks.js)
@@ -51,7 +60,7 @@ export class Structure {
   // block: { name, meta } or a bare registry name.
   set(x, y, z, block) {
     const { name, meta = 0 } = typeof block === "string" ? { name: block } : block;
-    if (meta < 0 || meta > 15) throw new RangeError(`meta ${meta} for ${name}`);
+    if (!Number.isInteger(meta) || meta < 0 || meta > 0xffff) throw new RangeError(`meta ${meta} for ${name}`);
     const i = this.index(x, y, z);
     this.ids[i] = this.localId(name);
     this.meta[i] = meta;
@@ -113,7 +122,8 @@ export class Structure {
       Length: short(this.length),
       Materials: "Alpha",
       Blocks: byteArray(this.ids),
-      Data: byteArray(this.meta),
+      Data: byteArray(Uint8Array.from(this.meta, m => m & 0xff)),
+      ...(this.meta.some(m => m > 0xff) ? { AddData: byteArray(Uint8Array.from(this.meta, m => m >> 8)) } : {}),
       ...(worldedit ? {} : { AddBlocks: byteArray(new Uint8Array(this.ids.length)) }),
       SchematicaMapping: mapping,
       ...(worldedit ? { BlockMapping: mapping } : {}),
@@ -138,7 +148,7 @@ export class Structure {
     const st = new Structure(s.Width.value, s.Height.value, s.Length.value);
     const byFileId = new Map();
     for (const [name, id] of Object.entries(s.SchematicaMapping ?? s.BlockMapping ?? {})) byFileId.set(id.value, name);
-    const blocks = s.Blocks.value, data = s.Data.value;
+    const blocks = s.Blocks.value, data = s.Data.value, addData = s.AddData?.value;
     const add = s.AddBlocks?.value;
     for (let i = 0; i < blocks.length; i++) {
       let id = blocks[i] & 0xff;
@@ -147,7 +157,7 @@ export class Structure {
       if (id === 0) continue;
       const name = byFileId.get(id) ?? `#${id}`;
       const x = i % st.width, z = Math.floor(i / st.width) % st.length, y = Math.floor(i / (st.width * st.length));
-      st.set(x, y, z, { name, meta: data[i] & 0xf });
+      st.set(x, y, z, { name, meta: (data[i] & 0xff) | (addData && i < addData.length ? (addData[i] & 0xff) << 8 : 0) });
     }
     for (const te of s.TileEntities?.value ?? []) {
       if (te.id !== "savedMultipart") {

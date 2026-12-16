@@ -48,6 +48,11 @@
 // EnumFacing ordinals: 0 down, 1 up, 2 north (-z), 3 south (+z), 4 west (-x,
 // which 1.7.10 calls EAST), 5 east (+x, called WEST).
 import data from "../generated/architecture.json" with { type: "json" };
+// Sawbench pages in order, each a list of Shape enum names in slot order (TileSawbench.<clinit>,
+// ArchitectureCraft 1.12.19). Pillar is on two pages.
+import pages from "./sawbench-pages.json" with { type: "json" };
+export const SAWBENCH_PAGES = Object.keys(pages);
+const pagesOf = name => SAWBENCH_PAGES.filter(p => pages[p].includes(name)).map(p => ({ page: p, slot: pages[p].indexOf(name) + 1 }));
 
 export const SHAPE_BLOCK = "ArchitectureCraft:shape";
 export const SHAPE_BLOCK_GLOW = "ArchitectureCraft:shapeSE";
@@ -80,6 +85,8 @@ export const SHAPES = data.shapes.map(s => {
     secondary: kind === "window" ? "glass" : kind === "roof" || takesCladding(s.model) ? "cladding" : null,
     // The sawbench turns the Cladding sheet into a cladding item, not a block.
     placeable: kind !== "cladding",
+    // Where the sawbench lists it: page name and slot (counted from 1 in the page's order).
+    pages: pagesOf(s.name),
     // Banisters sit 6/16 off centre, toward whichever side of the stair you click.
     placementOffset: s.flag === "placeOffset" ? 6 / 16 : 0,
   });

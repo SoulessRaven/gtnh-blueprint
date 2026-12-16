@@ -1,0 +1,245 @@
+// The earliest stage at which each item can be made, from the helper mod's
+// recipe dump (/blueprintrecipes -> blueprint-recipes.zip, unzipped to
+// data/recipes-2.9.2/).
+//
+//   node scripts/compute-tiers.mjs [../data/recipes-2.9.2]
+//
+// Writes tiers.json there: { stages, items: { "mod:name@meta": [stage, via] } }.
+// Stages: 0 Stone (by hand: crafting table, furnace, no GregTech machine),
+// 1 Steam (steam machines and primitive multiblocks such as the Bricked Blast
+// Furnace), 2 LV, 3 MV, 4 HV, 5 EV, 6 IV, 7 LuV, 8 ZPM, 9 UV, 10 UHV, 11 UEV,
+// 12 UIV, 13 UMV, 14 UXV, 15 MAX. The quest book's "Tier 0 - Stone Age" and
+// "Tier 0.5 - Steam" draw the same line: making bronze and the coke oven are
+// Stone Age, steel (Bricked Blast Furnace) is Steam.
+//
+// The rule (the user's: "what I can make during each tier and what the
+// machines I have allow"): an item's stage is the cheapest of its recipes,
+// and a recipe's stage is the highest of
+//  - each ingredient's stage (the cheapest choice in a slot);
+//  - the machine: a crafting table or furnace is Stone; a GregTech recipe
+//    needs a machine that runs its recipe map at its EU/t, and is at least
+//    Steam: a steam machine (up to 32 EU/t: MTEBasicMachineBronze looks
+//    recipes up at LV voltage) at max(machine stage, Steam), an electric basic
+//    machine of voltage tier t (EU/t up to V[t]) at max(machine stage, stage
+//    of t), a multiblock at max(controller stage, the lowest tier whose two
+//    2 A hatches (4 x V[t]) cover the EU/t; Steam when it uses no EU);
+//  - for the blast furnace, the coils its heat needs (approximate bands);
+//  - the assembly line and the AE2 Inscriber: their own block's stage.
+// Things found in the world are Stone (see FOUND below): every ore counts,
+// which is optimistic for ores found only on other planets (no rockets yet).
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dir = (process.argv[2]?.startsWith("--") ? undefined : process.argv[2]) ?? join(here, "../../data/recipes-2.9.2");
+const STAGES = ["Stone", "Steam", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "UXV", "MAX"];
+// V[t]: the most EU/t of voltage tier t (0 ULV, 1 LV ... 14 MAX). Voltage tier t is stage t + 1.
+const V = [8, 32, 128, 512, 2048, 8192, 32768, 131072, 524288, 2097152, 8388608, 33554432, 134217728, 536870912, 2147483647];
+const INF = 99;
+const STONE = 0, STEAM = 1;
+/** The stage of voltage tier t (1 LV ... 14 MAX); 0 (no EU: primitive or steam) is Steam. */
+const voltStage = t => Math.max(STEAM, t + 1);
+
+const items = JSON.parse(readFileSync(join(dir, "items.json"), "utf8"));
+const alts = JSON.parse(readFileSync(join(dir, "alts.json"), "utf8"));
+const machines = JSON.parse(readFileSync(join(dir, "machines.json"), "utf8"));
+// NEI tabs that are not a way to make things: melting and grinding things back down (TConstruct's
+// smeltery, which with the casting table would skip the blast furnace; the SAG Mill), loot and
+// rewards (vending machine, loot bags, quests, scrapbox, villagers, mob drops), information (ore
+// veins, documentation, aspects), copying (Thaumic replicator), repairs, and filling containers
+// (Forestry bottler, IC2 fluid canner: NEI does not list the fluid going in, so a cell of anything
+// would look like an empty cell), and CropsNH crops (every crop shows as the same generic seed:
+// which crop is in the NBT, so a rare crop would look as easy as wheat).
+const NEI_SKIP = /RecipeHandlerMelting|SagMill|vendingmachine|enhancedlootbags|bq_quest|Scrapbox|villagertrades|mobsinfo|gtneioreplugin|InfoHandler|^information$|lexica|aspects?$|items_containing_aspect|replicator|^repair$|Profiler|StructureCompat|GTNEIMultiblock|neicustomdiagram|FluidRegistry|OreDictionary|ToolMaterials|BeeBreeding|TreeBreeding|FlowerBreeding|ButterflyBreeding|mutationPool|infusedseeds|necromancy|Decayables|bottler|fluidcanner|^cropsnh/i;
+const recipes = readFileSync(join(dir, "recipes.jsonl"), "utf8").split("\n").filter(Boolean).map((l, rid) => ({ ...JSON.parse(l), rid })) // rid: line in recipes.jsonl
+  // NEI tabs that list things with no ingredients are information (ore veins, mob drops, uses), not ways to make them.
+  .filter(r => r.t !== "nei" || ((r.in ?? []).length > 0 && !NEI_SKIP.test(r.map)));
+// NEI tabs (other mods' machines and workstations): id -> catalyst item indexes.
+const neiTabs = new Map(existsSync(join(dir, "nei.json")) ? JSON.parse(readFileSync(join(dir, "nei.json"), "utf8")).map(t => [t.id, t.catalysts ?? []]) : []);
+// A one-output recipe may be written flat ([item, count]) by the first version of the command.
+for (const r of recipes) if (r.out?.length && typeof r.out[0] === "number") r.out = [r.out];
+
+const indexOf = new Map(items.map((k, i) => [k, i]));
+const id = key => { let i = indexOf.get(key); if (i === undefined) { i = items.length; items.push(key); indexOf.set(key, i); } return i; };
+const nameOf = k => k.slice(0, k.lastIndexOf("@"));
+
+/** Voltage tier of an EU/t: 0 for none (primitive machines: coke oven, bricked blast furnace), else at least LV. */
+// A multiblock adds up its energy hatches: two hatches of a tier at 2 A each give 4 x V[t],
+// so a 480 EU/t blast furnace recipe (stainless steel) runs on two MV hatches.
+const multiTier = eut => { const e = Math.abs(eut ?? 0); if (e === 0) return 0; let t = 1; while (t < V.length - 1 && 4 * V[t] < e) t++; return t; };
+const voltTier = eut => { const e = Math.abs(eut ?? 0); if (e === 0) return 0; let t = 1; while (t < V.length - 1 && V[t] < e) t++; return t; };
+
+// Blast furnace heat -> the stage of the coils (cupronickel 1801, kanthal 2701, nichrome 3601,
+// TPV 4501, HSS-G 5401, HSS-S 6301, naquadah 7201, naquadah alloy 8101, trinium 9001,
+// electrum flux 9901, awakened draconium 10801, infinity 11701, hypogen 12601, eternal 13501).
+// Pairs are [heat, voltage tier]; heatStage gives the stage.
+const COILS = [[1800, 1], [2700, 2], [3600, 3], [4500, 4], [5400, 5], [6300, 6], [7200, 7], [8100, 8], [9000, 8], [9900, 9], [10800, 10], [11700, 11], [12600, 12], [13500, 13]];
+const heatStage = h => { for (const [max, t] of COILS) if (h <= max) return voltStage(t); return voltStage(14); };
+
+const STONE_MACHINES = new Set(["MTECokeOven"]);
+// Recipe map -> machines that run it: { item, kind: stone | steam | steammulti | basic | multi, tier }.
+const mapMachines = new Map();
+for (const m of machines) {
+  const steam = m.chain.includes("MTEBasicMachineBronze") || m.chain.includes("MTESteamMultiBlockBase");
+  const multi = m.chain.includes("MTEMultiBlockBase");
+  // No tier (multiblocks, primitive machines such as the Bricked Blast Furnace): the recipe's voltage decides.
+  // The brick Coke Oven is Stone Age in the quest book ("Getting (Char)coal"), unlike the Bricked Blast Furnace.
+  const kind = STONE_MACHINES.has(m.chain[0]) ? "stone" : steam ? (multi ? "steammulti" : "steam") : multi || m.tier === undefined ? "multi" : "basic";
+  for (const map of m.maps) {
+    if (!mapMachines.has(map)) mapMachines.set(map, []);
+    mapMachines.get(map).push({ item: id(m.item), kind, tier: m.tier ?? 1 });
+  }
+}
+
+// Thaumcraft wands: Thaumcraft's own WandRecipe (a rod and two caps at an arcane worktable; the
+// wand's NBT says which) is not in the dump, so any recipe needing a wand had no stage. Give every
+// wand the cheapest wand: a wooden rod and iron caps. Approximate: a recipe that wants a better
+// wand (its NBT) comes out earlier than it is.
+{
+  const rod = alts.push([id("Thaumcraft:WandRod@0")]) - 1, cap = alts.push([id("Thaumcraft:WandCap@0")]) - 1;
+  for (const k of [...items]) if (k.startsWith("Thaumcraft:WandCasting@") && !k.endsWith("@*"))
+    recipes.push({ t: "craft", in: [[rod, 1], [cap, 2]], out: [[id(k), 1]], rid: -1, wand: true });
+}
+const stage = new Float64Array(items.length + 1024).fill(INF);
+const via = new Array(stage.length);
+const rid = new Int32Array(stage.length).fill(-1);
+const produced = new Set();
+for (const r of recipes) for (const o of r.out ?? []) produced.add(o[0]);
+// Found in the world (stage 0): vanilla items no recipe makes, ores, natural blocks and drops,
+// what world-harvesting machines (tree farm, mob crusher, fishing) give, and AE2's
+// meteorite presses and sky stone, and GregTech's Programmed Circuit (a setting, not used up;
+// it is crafted from basic parts). Anything else no recipe makes (loot, creative or debug
+// items) stays unknown, so it cannot make something else look cheap.
+const HARVEST = /treefarm|TreeGrowth|entity_crusher|fishing/i; // not the meteor tower: it drops metal blocks
+const NATURAL = /(^|[^a-z])(ore|ores|log|logs|wood|sapling|leaves|leaf|flower|seed|seeds|crop|berry|berries|mushroom|plant|sand|gravel|dirt|grass|clay|feather|bone|slime|egg|hide|pelt|string|honey|comb|pollen|vine|cactus|reed|kelp|meat|fish)([^a-z]|$)/i;
+const FOUND = new Set(["appliedenergistics2:item.ItemMultiMaterial@13", "appliedenergistics2:item.ItemMultiMaterial@14", "appliedenergistics2:item.ItemMultiMaterial@15", "appliedenergistics2:item.ItemMultiMaterial@19", "appliedenergistics2:tile.BlockSkyStone@0", "appliedenergistics2:tile.BlockSkyChest@0"]);
+// The item name alone (not the mod: "GalacticraftCore" is no ore), split into lower-case words.
+const words = k => k.slice(k.indexOf(":") + 1).replace(/@.*/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+// Garden and farm crops (Pam's HarvestCraft, Natura, Biomes O' Plenty, Botania's flowers; not CropsNH,
+// whose crops need breeding and blocks under them: its NEI tabs say what each needs),
+// Witchery's garlic) that no recipe makes: picked or grown.
+// Also Thaumcraft's aspects as NEI shows them in infusion and crucible recipes, and essentia phials
+// and wisp essence: essentia comes from melting found things in an alchemical furnace or from wisps.
+const FARMED = /^(harvestcraft|Natura|BiomesOPlenty):|^Botania:flower@|^witchery:garlic@|^aspectrecipeindex:aspect@|^thaumcraftneiplugin:Aspect@|^Thaumcraft:(ItemEssence|ItemWispEssence)@|^ThaumicTinkerer:mobAspect@|^MagicBees:pollen@|^Forestry:ash@/;
+// Tools a recipe keeps (count 0) that no recipe makes: TConstruct casts and patterns, made on a
+// casting table, which the dump does not cover.
+const kept = new Set(), usedUp = new Set();
+for (const r of recipes) for (const [a, n] of r.in ?? []) for (const i of alts[a]) (n === 0 ? kept : usedUp).add(i);
+const harvested = new Set();
+for (const r of recipes) if (r.t === "gt" && HARVEST.test(r.map)) for (const o of r.out ?? []) harvested.add(o[0]);
+for (let i = 0; i < items.length; i++) {
+  const k = items[i];
+  if (FOUND.has(k) || /^gregtech:gt\.integrated_circuit@/.test(k) || harvested.has(i) || /gt\.blockores|:ore[A-Z._]|[a-z.]Ore[A-Z@._]|_ore|ore_/.test(k) || (!produced.has(i) && (k.startsWith("minecraft:") || NATURAL.test(words(k)) || FARMED.test(k) || (kept.has(i) && !usedUp.has(i)) || /^TConstruct:(Cast|metalPattern|woodPattern)@/.test(k)))
+    // Vanilla drops and plants (eggs, feathers, string...) are found even where some late recipe also makes them.
+    || (k.startsWith("minecraft:") && NATURAL.test(words(k)))) { stage[i] = STONE; via[i] = "found"; }
+}
+const fluidStage = new Map();
+const fluidProduced = new Set(recipes.flatMap(r => (r.fout ?? []).map(f => f[0])));
+
+// Wildcard "@*" choices take the cheapest meta of that item.
+const byName = new Map();
+items.forEach((k, i) => { const n = nameOf(k); if (!byName.has(n)) byName.set(n, []); byName.get(n).push(i); });
+const itemStage = i => {
+  const k = items[i];
+  if (k.endsWith("@*")) { let best = stage[i]; for (const j of byName.get(nameOf(k)) ?? []) if (stage[j] < best) best = stage[j]; return best; }
+  return stage[i];
+};
+// GregTech recipes keep one example item per ore dictionary slot ("any HV circuit" is stored as
+// the HV circuit placeholder) and accept every item of that name in game. The dump has the ore
+// dictionary names only as the choices crafting recipes offer, so a circuit placeholder input
+// also takes the smallest such choice that holds it (every circuit of that tier).
+const oreGroup = new Map();
+alts.forEach((l, a) => { if (l.length > 1) for (const i of l) { const g = oreGroup.get(i); if (g === undefined || alts[g].length > l.length) oreGroup.set(i, a); } });
+// Only for the circuit placeholders: elsewhere the smallest choice can be a mixed one (a recipe
+// that takes "a Naquadah block or any Naquadah ore"), which would let a cheap ore stand in.
+const gtAlt = a => (alts[a].length === 1 && /^dreamcraft:Circuit[A-Z]/.test(items[alts[a][0]]) && oreGroup.has(alts[a][0]) ? oreGroup.get(alts[a][0]) : a);
+for (const r of recipes) if (r.t === "gt" || r.t === "asl") r.in = (r.in ?? []).map(([a, n]) => [gtAlt(a), n]);
+const altStage = a => { let best = INF; for (const i of alts[a]) { const s = itemStage(i); if (s < best) best = s; } return best; };
+const fluid = f => fluidProduced.has(f) ? (fluidStage.get(f) ?? INF) : STONE;
+
+const inscriber = id("appliedenergistics2:tile.BlockInscriber@0");
+const assemblyLine = id("gregtech:gt.blockmachines@1170");
+
+function machineStage(r) {
+  if (r.t === "craft" || r.t === "furnace") return STONE;
+  if (r.t === "inscriber") return stage[inscriber];
+  // Thaumcraft: the arcane worktable, crucible and infusion altar are made with a wand from
+  // found blocks, so the ingredients decide (research is not modelled).
+  if (r.t === "thaum") return STONE;
+  // Other mods: the cheapest of the machines or workstations NEI shows beside the tab; none = by hand.
+  if (r.t === "nei") { const c = neiTabs.get(r.map) ?? []; return c.length ? Math.min(...c.map(i => stage[i])) : STONE; }
+  if (r.t === "gt" && HAND_CHISEL.test(r.map)) return STONE; // the hand chisel does the same
+  if (r.t === "asl") return Math.max(stage[assemblyLine], voltStage(voltTier(r.eut)), r.research !== undefined ? itemStage(r.research) : STONE);
+  const list = mapMachines.get(r.map);
+  if (!list) return INF; // a map no GregTech machine runs (ore processing info, fake recipes)
+  const eut = Math.abs(r.eut ?? 0), vt = voltTier(eut);
+  let best = INF;
+  for (const m of list) {
+    const s = stage[m.item];
+    let need;
+    if (m.kind === "stone") need = s;
+    else if (m.kind === "steam" || m.kind === "steammulti") { if (eut > V[1]) continue; need = Math.max(s, STEAM); }
+    else if (m.kind === "basic") { if (V[m.tier] < eut) continue; need = Math.max(s, voltStage(Math.max(m.tier, 1))); }
+    else need = Math.max(s, voltStage(multiTier(eut)));
+    if (need < best) best = need;
+  }
+  if (r.sv && /blastfurnace/i.test(r.map)) best = Math.max(best, heatStage(r.sv));
+  return best;
+}
+
+function recipeStage(r) {
+  let s = machineStage(r);
+  if (s >= INF) return INF;
+  for (const [a] of r.in ?? []) { const x = altStage(a); if (x > s) s = x; if (s >= INF) return INF; }
+  for (const [f] of r.fin ?? []) { const x = fluid(f); if (x > s) s = x; if (s >= INF) return INF; }
+  return s;
+}
+
+// Fake recipes are NEI pictures; the Industrial Chisel's are the hand chisel's conversions, which are real.
+const HAND_CHISEL = /industrialchisel/i;
+const usable = recipes.filter(r => !r.fake || HAND_CHISEL.test(r.map ?? ""));
+let changed = true, passes = 0;
+while (changed && passes < 60) {
+  changed = false; passes++;
+  for (const r of usable) {
+    const s = recipeStage(r);
+    if (s >= INF) continue;
+    const how = r.wand ? "wand (cheapest)" : r.t === "gt" ? r.map.replace(/^gt\.recipe\./, "") : r.t;
+    for (const [o, , chance] of r.out ?? []) {
+      if (chance !== undefined && chance < 2500) continue; // a rare byproduct is not a way to make it
+      if (s < stage[o]) { stage[o] = s; via[o] = how; rid[o] = r.rid; changed = true; }
+    }
+    for (const [f] of r.fout ?? []) if (s < (fluidStage.get(f) ?? INF)) { fluidStage.set(f, s); changed = true; }
+  }
+}
+
+const out = {};
+let unreached = 0;
+const counts = new Array(STAGES.length).fill(0);
+items.forEach((k, i) => {
+  if (k.endsWith("@*")) return;
+  if (stage[i] >= INF) { unreached++; return; }
+  out[k] = rid[i] >= 0 ? [stage[i], via[i], rid[i]] : [stage[i], via[i]];
+  counts[stage[i]]++;
+});
+const fluids = {};
+for (const [f, s] of fluidStage) fluids[f] = s;
+writeFileSync(join(dir, "tiers.json"), JSON.stringify({ stages: STAGES, items: out, fluids }));
+console.log(`${passes} passes; ${Object.keys(out).length} items with a stage, ${unreached} no recipe reaches`);
+console.log(STAGES.map((s, i) => `${s} ${counts[i]}`).join(", "));
+
+// node scripts/compute-tiers.mjs --explain <item key>...: every recipe that makes it, with what holds it back.
+const ex = process.argv.indexOf("--explain");
+if (ex > 0) for (const key of process.argv.slice(ex + 1)) {
+  const i = items.indexOf(key);
+  console.log(`\n${key}: ${i < 0 ? "not in the dump" : stage[i] >= INF ? "no stage" : STAGES[stage[i]] + " via " + via[i]}`);
+  if (i < 0) continue;
+  for (const r of recipes) {
+    if (!(r.out ?? []).some(o => o[0] === i)) continue;
+    const name = s => (s >= INF ? "X" : STAGES[s]);
+    const ins = (r.in ?? []).map(([a, n]) => `${items[alts[a][0]]}${alts[a].length > 1 ? `(+${alts[a].length - 1})` : ""}x${n}=${name(altStage(a))}`);
+    const fl = (r.fin ?? []).map(([f]) => `${f}=${name(fluid(f))}`);
+    console.log(`  ${r.fake ? "[fake] " : ""}${r.t} ${r.map ?? ""} eut ${r.eut ?? "-"}: machine ${name(machineStage(r))} -> ${name(recipeStage(r))} | ${[...ins, ...fl].filter(x => !/=Steam$/.test(x)).join(", ")}`);
+  }
+}

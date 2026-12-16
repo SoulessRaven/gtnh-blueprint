@@ -1,0 +1,31 @@
+Automagy:blockEssentiaLocus@0 Essentia Locus: north: block did not stay in the world
+Automagy:blockInventarium@0 Inventarium Core: north: block did not stay in the world
+Botania:enchanter@0 Mana Enchanter: java.lang.NullPointerException: Cannot read field "itemToEnchant" because "enchanter" is null
+FloodLights:carbonFloodlight@0 Non-electric Floodlight: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityCarbonFloodlight.removeSource(int)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:electricFloodlight@0 Electric Floodlight: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityElectricFloodlight.removeSource(int)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:growLight@0 Grow Light: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityGrowLight.growSource(boolean)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:smallElectricFloodlightMetaBlock@0 Small Flourescent Light: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntitySmallFloodlight.smallSource(boolean)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:smallElectricFloodlightMetaBlock@1 Square Flourescent Light: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntitySmallFloodlight.smallSource(boolean)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:tilePhantomLight@0 Phantom Light: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityPhantomLight.updateAllSources()" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:tileUVLight@0 UV Light: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityPhantomLight.updateAllSources()" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+FloodLights:uvFloodlight@0 UV Floodlight: java.lang.NullPointerException: Cannot invoke "de.keridos.floodlights.tileentity.TileEntityUVLight.UVSource(boolean)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+GalacticraftCore:tile.spinThruster@0 Spin Thruster: north: block did not stay in the world
+StevesCarts:BlockCartAssembler@0 Cart Assembler: java.lang.NullPointerException: Cannot assign field "isDead" because "tileEntity" is null
+ThaumicExploration:boundJar@0 Bound Jar: java.lang.NullPointerException: Cannot invoke "flaxbeard.thaumicexploration.tile.TileEntityBoundJar.getSealColor()" because "te" is null
+ThaumicHorizons:essentiaDynamo@0 Essentia Dynamo: java.lang.NullPointerException: Cannot invoke "com.kentington.thaumichorizons.common.tiles.TileEssentiaDynamo.killMe()" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+ThaumicHorizons:vat@0 Curative Vat: java.lang.NullPointerException: Cannot invoke "com.kentington.thaumichorizons.common.tiles.TileVatSlave.killMyBoss(int)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+ThaumicHorizons:vatInterior@0 Vat Interior: java.lang.NullPointerException: Cannot invoke "com.kentington.thaumichorizons.common.tiles.TileVatSlave.killMyBoss(int)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+ThaumicHorizons:vatSolid@0 Curative Vat: java.lang.NullPointerException: Cannot invoke "com.kentington.thaumichorizons.common.tiles.TileVatSlave.killMyBoss(int)" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+ThaumicHorizons:visDynamo@0 Vis Dynamo: java.lang.NullPointerException: Cannot invoke "com.kentington.thaumichorizons.common.tiles.TileVisDynamo.killMe()" because the return value of "net.minecraft.world.World.func_147438_o(int, int, int)" is null
+ThaumicHorizons:vortexTH@0 Planar Vortex: java.lang.NullPointerException: Cannot read field "dimensionID" because "tco" is null
+ThaumicHorizons:vortexTH@1 Planar Vortex (Creative): java.lang.NullPointerException: Cannot read field "dimensionID" because "tco" is null
+gadomancy:BlockInfusionClaw@0 Infusion Claw: java.lang.NullPointerException: Cannot invoke "makeo.gadomancy.common.blocks.tiles.TileInfusionClaw.func_70301_a(int)" because "tile" is null
+gadomancy:BlockStoneMachine@4 Arcane Packager: java.lang.NullPointerException: Cannot invoke "makeo.gadomancy.common.blocks.tiles.TileArcanePackager.func_70302_i_()" because "tile" is null
+malisisdoors:block_mixer@0 Block Mixer: java.lang.NullPointerException: Cannot invoke "net.malisis.core.inventory.IInventoryProvider.getInventories(Object[])" because "provider" is null
+malisisdoors:door_factory@0 Door Factory: java.lang.NullPointerException: Cannot invoke "net.malisis.core.inventory.IInventoryProvider.getInventories(Object[])" because "provider" is null
+openprinter:openprinter.filecabinet@0 Open File Cabinet: java.lang.NullPointerException: Cannot read field "field_145851_c" because "tileEntity" is null
+openprinter:openprinter.printer@0 Open Printer: java.lang.NullPointerException: Cannot read field "field_145851_c" because "tileEntity" is null
+openprinter:openprinter.shredder@0 Open Shredder: java.lang.NullPointerException: Cannot read field "field_145851_c" because "tileEntity" is null
+opensecurity:energyTurretBlock@0 Energy Turret: java.lang.NullPointerException: Cannot read field "field_145851_c" because "tileEntity" is null
+opensecurity:rfidwriter@0 Card Writer: java.lang.NullPointerException: Cannot read field "field_145851_c" because "tileEntity" is null
+thaumicinsurgence:infusionIntercepter@0 Infusion Intercepter: java.lang.NullPointerException: Cannot read field "stabilityHasBeenAdded" because "te" is null

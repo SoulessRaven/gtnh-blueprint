@@ -1,11 +1,19 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildGrid, cellsFor, partFor, shapeCellFor, type ShapeOptions, type Grid, type Op, type Part, type PlaceOptions, type Vec3 } from "./model";
+import { buildGrid, cellsFor, partFor, shapeCellFor, type Bulk, type ShapeOptions, type Grid, type Op, type Part, type PlaceOptions, type Vec3 } from "./model";
 import { Viewer } from "./Viewer";
 import { ATLAS, lookup } from "./catalog";
+import { machineBlock } from "./multiblocks";
+import { onWorldItemIds, readLevelDat, setWorldItemIds, worldItemIds } from "./itemids";
 
 interface Collector {
   ops: Op[];
   problems: string[];
+  /** The Structure's size, for components that check their own bounds. */
+  size: Vec3;
+  /** Things still loading (multiblock data); shown under the header. */
+  pending: string[];
+  /** Render the Structure again (when loaded data arrives). */
+  refresh: () => void;
 }
 
 const StructureContext = createContext<Collector | null>(null);
@@ -26,6 +34,26 @@ export function useReportProblem() {
   const c = useContext(StructureContext);
   if (!c) throw new Error("Block components must be inside a <Structure>");
   return (message: string) => { c.problems.push(message); };
+}
+
+/** Used by <Multiblock>: records many cells at once, and loads data in the background. */
+export function usePlaceBulk() {
+  const c = useContext(StructureContext);
+  if (!c) throw new Error("Block components must be inside a <Structure>");
+  return {
+    size: c.size,
+    place(bulk: Bulk) { c.ops.push({ bulk }); },
+    problem(message: string) { c.problems.push(message); },
+    /** Note that `what` is loading; `p` re-renders the Structure when it settles. */
+    wait(what: string, p: Promise<unknown>) {
+      c.pending.push(what);
+      p.then(c.refresh, c.refresh);
+    },
+    /** Re-render the Structure when `p` settles, with no loading note. */
+    redrawWhen(p: Promise<unknown>) {
+      p.then(c.refresh, c.refresh);
+    },
+  };
 }
 
 /** Used by <Shape>: records ArchitectureCraft shape blocks during render. */
@@ -60,7 +88,7 @@ export function usePlacePart() {
   };
 }
 
-const opSig = (o: Op) => "part" in o
+const opSig = (o: Op) => "bulk" in o ? `bulk:${o.bulk.sig}` : "part" in o
   ? `${o.at}:p${o.part.kind}${o.part.slot}/${o.part.size}:${o.part.key}`
   : `${o.at}:${o.cell.key}:${o.cell.meta}:${o.cell.doorHalf ?? ""}:${o.cell.on ?? ""}${o.cell.shape ? ":" + JSON.stringify({ ...o.cell.shape, secondary: undefined }) : ""}`;
 
@@ -92,7 +120,7 @@ const css = {
 
 /** 16px swatch of a block's side texture, cut from the atlas. */
 export function BlockIcon({ block, size = 16 }: { block: string; size?: number }) {
-  const b = lookup(block);
+  const b = lookup(block) ?? machineBlock(block);
   if (!b) return <span style={{ display: "inline-block", width: size, height: size, background: "#f0f" }} />;
   const tile = b.faces[2];
   const scale = size / ATLAS.tile;
@@ -130,9 +158,12 @@ function download(bytes: Uint8Array, file: string) {
 export function Structure({ name, size, viewHeight = 520, hideMaterials, showGrid = false, children }: StructureProps) {
   // Children record their blocks into this collector while they render; it
   // is reset at the start of every Structure render so it never goes stale.
-  const collector = useRef<Collector>({ ops: [], problems: [] });
-  collector.current = { ops: [], problems: [] };
+  const [, setTick] = useState(0);
+  const refresh = useRef(() => setTick(t => t + 1)).current;
+  const collector = useRef<Collector>({ ops: [], problems: [], size, pending: [], refresh });
+  collector.current = { ops: [], problems: [], size, pending: [], refresh };
   const [grid, setGrid] = useState<Grid | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
   const [maxY, setMaxY] = useState(size[1] - 1);
   const [gridShown, setGridShown] = useState(showGrid);
@@ -145,6 +176,8 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
   const signature = useRef("");
   useLayoutEffect(() => {
     const c = collector.current;
+    const wait = c.pending.join(", ");
+    setPending(p => (p.join(", ") === wait ? p : c.pending));
     const sig = size.join() + "|" + c.problems.join(";") + "|" + c.ops.map(opSig).join(";");
     if (sig === signature.current) return;
     signature.current = sig;
@@ -154,6 +187,21 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
   });
 
   const mats = useMemo(() => grid?.materials() ?? [], [grid]);
+  // AE2 and Logistics Pipes tile data hold numeric item ids, which differ per world.
+  const needsIds = useMemo(() => !!grid && [...grid.entries()].some(([, c]) => c.tile !== undefined && /^\{id:"(BlockCableBus|logisticspipes\.)/.test(c.tile)), [grid]);
+  const [idWorld, setIdWorld] = useState(() => worldItemIds()?.world ?? null);
+  useLayoutEffect(() => onWorldItemIds(() => setIdWorld(worldItemIds()?.world ?? null)), []);
+  const levelInput = useRef<HTMLInputElement>(null);
+  const pickWorld = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const w = await readLevelDat(file);
+      setWorldItemIds(w);
+      setNote(`Item ids from "${w.world}" (${Object.keys(w.ids).length} items); exports now match that world`);
+    } catch (e) {
+      setNote(`Could not read ${file.name}: ${(e as Error).message}`);
+    }
+  };
   const file = name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "blueprint";
 
   const exportSchematic = async (worldedit: boolean) => {
@@ -179,6 +227,17 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
       setNote("Clipboard blocked here.");
     }
   };
+  // The code the Blueprint In Game mod pastes: kinds per block and the item ids AE2 and LP tile data use.
+  const copyForGame = async () => {
+    if (!grid) return;
+    try {
+      const code = await grid.toGameCode(name);
+      await navigator.clipboard.writeText(code);
+      setNote(`Copied for game (${grid.count} blocks, ${Math.ceil(code.length / 1024)} KB) — paste it into a Blueprint Monitor`);
+    } catch {
+      setNote("Clipboard blocked here.");
+    }
+  };
 
   return (
     <div style={css.root}>
@@ -190,6 +249,7 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
         </span>
       </div>
       <StructureContext.Provider value={collector.current}>{children}</StructureContext.Provider>
+      {pending.length > 0 && <div style={css.dim}>Loading {pending.join(", ")}…</div>}
       {grid && <Viewer grid={grid} maxY={maxY} height={viewHeight} showGrid={gridShown} />}
       <div style={css.bar}>
         <label style={css.dim}>
@@ -203,6 +263,17 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
         <button style={css.btn} onClick={() => exportSchematic(false)} title="For Schematica">Export .schematic</button>
         <button style={css.btn2} onClick={() => exportSchematic(true)} title="For WorldEdit: //schem load, //paste (low north-west corner at your feet)">Export WorldEdit</button>
         <button style={css.btn2} onClick={copyBlueprint}>Copy blueprint</button>
+        <button style={css.btn2} onClick={copyForGame} title="For the Blueprint In Game mod: the design with each block's kind (machine, cable, pipe or building), to paste into a Blueprint Monitor">Copy for game</button>
+        {needsIds && (
+          <span style={{ ...css.dim, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <button style={css.btn2} onClick={() => levelInput.current?.click()}
+              title="AE2 parts and Logistics Pipes are saved by numeric item id, which differs between worlds. Pick the level.dat in the save folder of the world you will paste into.">
+              Target world…
+            </button>
+            {idWorld ? <>ids: {idWorld} <button style={{ ...css.btn2, padding: "2px 6px" }} onClick={() => { setWorldItemIds(null); setNote("Item ids: a fresh GTNH 2.9.2 world's"); }}>×</button></> : "ids: fresh 2.9.2 world"}
+            <input ref={levelInput} type="file" accept=".dat" style={{ display: "none" }} onChange={e => { pickWorld(e.target.files?.[0]); e.target.value = ""; }} />
+          </span>
+        )}
         {note && <span style={css.dim}>{note}</span>}
       </div>
       {problems.length > 0 && (

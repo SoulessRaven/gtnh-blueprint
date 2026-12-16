@@ -14,7 +14,7 @@ Screenshots and a walkthrough: **https://philipxjm.github.io/gtnh-blueprint/**
 
 ## What's in it
 
-- **6,360 building blocks** dumped from GTNH 2.9.0-beta-3, including stone,
+- **7,858 building blocks** dumped from GTNH 2.9.2, including stone,
   wood, glass, chisel variants, stairs, slabs, logs, fences, panes, doors and
   torches. Direction metadata is handled for you.
 - **Forge Multipart microblocks:** `<Strip>` (strips, posts and pillars) and
@@ -91,18 +91,21 @@ npm run build
 |---|---|
 | `library/` | The React component library (`src/`), its build, and `.design-sync/` (config, component docs and preview cards for Claude Design) |
 | `library/src/generated/` | Block catalog, texture atlas and ArchitectureCraft models generated from the pack |
-| `dumper/` | BlueprintDump, a client mod: `/blueprintdump` writes every block, its metadata and textures to `blueprint-dump.zip` |
+| `dumper/` | BlueprintDump, a client mod: `/blueprintdump` writes every block, its metadata and textures to `blueprint-dump.zip`; `/blueprintmultiblocks` records every StructureLib multiblock and `/blueprintmachines` every single-block machine (`/blueprintmachines start pipes`: GregTech's pipes, cables and wires; see `library/README.md`) |
 | `tools/` | Node scripts: Schematica → WorldEdit converter, splitting large schematics into slices, filling ground around a basement |
 | `test/` | Round-trip tests for the schematic writer, microblocks and ArchitectureCraft (`npm test` at the root) |
 | `examples/` | A small test hut written straight to a schematic |
 
 ### Another pack version
 
-The catalog is GTNH 2.9.0-beta-3. For another version:
+The catalog is GTNH 2.9.2. For another version:
 
 1. Build `dumper/` (`./gradlew build`) and drop the jar into that instance.
 2. Run `/blueprintdump` in a world and unzip `blueprint-dump.zip`.
-3. Run `node scripts/build-catalog.mjs <dump dir>` in `library/`.
+3. Run `node scripts/build-catalog.mjs <dump dir>` in `library/`. For
+   multiblocks and machines, run `/blueprintmultiblocks start` and
+   `/blueprintmachines start` and `/blueprintmachines start pipes` too
+   (library README, "Multiblocks", "Machines" and "Pipes and cables").
 4. For ArchitectureCraft, run `node scripts/build-architecture.mjs`, then
    `npm run build` and `/design-sync` again.
 

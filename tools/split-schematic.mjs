@@ -24,6 +24,7 @@ if (s.Materials !== "Alpha") throw new Error(`unsupported Materials ${s.Material
 const W = s.Width.value, H = s.Height.value, L = s.Length.value, N = W * H * L;
 const blocks = s.Blocks.value, data = s.Data.value;
 const add = s.AddBlocks?.value;
+const addData = s.AddData?.value?.length === N ? s.AddData.value : undefined; // high byte of each meta (frame boxes)
 const addPerCell = add && add.length === N; // one byte per block (Schematica)
 if (add && !addPerCell && add.length) throw new Error("nibble-packed AddBlocks not supported");
 const idx = (x, y, z) => (y * L + z) * W + x;
@@ -62,10 +63,10 @@ mkdirSync(outDir, { recursive: true });
 const summary = [];
 slices.forEach(([ya, yb], n) => {
   const h = yb - ya + 1, M = w * h * l;
-  const b = new Uint8Array(M), d = new Uint8Array(M), a = new Uint8Array(M);
+  const b = new Uint8Array(M), d = new Uint8Array(M), a = new Uint8Array(M), ad = new Uint8Array(M);
   for (let y = ya; y <= yb; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
     const i = idx(x, y, z), j = ((y - ya) * l + (z - z0)) * w + (x - x0);
-    b[j] = blocks[i]; d[j] = data[i]; if (addPerCell) a[j] = add[i];
+    b[j] = blocks[i]; d[j] = data[i]; if (addPerCell) a[j] = add[i]; if (addData) ad[j] = addData[i];
   }
   const tes = [];
   for (let y = ya; y <= yb; y++) for (const te of teByY.get(y) ?? []) {
@@ -80,6 +81,7 @@ slices.forEach(([ya, yb], n) => {
     Width: short(w), Height: short(h), Length: short(l),
     Blocks: byteArray(b), Data: byteArray(d),
     ...(add ? { AddBlocks: byteArray(a) } : {}),
+    ...(addData ? { AddData: byteArray(ad) } : {}),
     Entities: list(TAG.Compound, []),
     TileEntities: list(TAG.Compound, tes),
   };

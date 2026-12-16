@@ -5,8 +5,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -37,12 +39,17 @@ import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.BlockWall;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -88,6 +95,9 @@ public class Dumper {
         .create();
 
     private final Map<Material, String> materialNames = materialNames();
+    /** Icon name -> the icon itself, for reading sheet icons out of the atlas. */
+    private final Map<String, IIcon> iconObjects = new HashMap<>();
+    private BufferedImage atlas;
 
     public Result run(File out) throws Exception {
         Result r = new Result();
@@ -216,6 +226,7 @@ public class Dumper {
                 try {
                     IIcon icon = block.getIcon(side, meta);
                     v.icons[side] = icon == null ? null : icon.getIconName();
+                    if (icon != null) iconObjects.putIfAbsent(icon.getIconName(), icon);
                 } catch (Throwable ignored) {}
             }
             out.add(v);
@@ -263,14 +274,36 @@ public class Dumper {
         }
     }
 
-    /** PNG bytes of an icon's source texture (first frame if animated). */
-    private static byte[] texture(String icon) {
+    /**
+     * PNG bytes of an icon's texture (first frame if animated). Tries the
+     * source file, then the same file with a lowercase domain: 1.7.10 does not
+     * lowercase "TwilightForest:..." but the jars keep assets/twilightforest/.
+     * Icons that are no file at all (cut from a sheet like ic2's
+     * "blockOreTin:1", or drawn in code) are copied out of the stitched block
+     * atlas instead.
+     */
+    private byte[] texture(String icon) {
+        if (icon.startsWith("MISSING_ICON_") || icon.equals("missingno")) return null;
         String domain = "minecraft", path = icon;
         int colon = icon.indexOf(':');
         if (colon >= 0) {
             domain = icon.substring(0, colon);
             path = icon.substring(colon + 1);
         }
+        BufferedImage img = sourceImage(domain, path);
+        if (img == null && !domain.equals(domain.toLowerCase())) img = sourceImage(domain.toLowerCase(), path);
+        if (img == null) img = atlasImage(iconObjects.get(icon));
+        if (img == null) return null;
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(img, "png", bytes);
+            return bytes.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    static BufferedImage sourceImage(String domain, String path) {
         ResourceLocation loc = new ResourceLocation(domain, "textures/blocks/" + path + ".png");
         try {
             IResource res = Minecraft.getMinecraft()
@@ -282,14 +315,49 @@ public class Dumper {
             }
             if (img == null) return null;
             if (img.getHeight() > img.getWidth()) img = img.getSubimage(0, 0, img.getWidth(), img.getWidth());
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            ImageIO.write(img, "png", bytes);
-            return bytes.toByteArray();
+            return img;
         } catch (Throwable t) {
             return null;
         }
     }
 
+    /** The icon's pixels in the block atlas, read back from the GPU once. */
+    private BufferedImage atlasImage(IIcon icon) {
+        if (icon == null) return null;
+        try {
+            if (atlas == null) {
+                Minecraft.getMinecraft()
+                    .getTextureManager()
+                    .bindTexture(TextureMap.locationBlocksTexture);
+                int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+                int h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+                IntBuffer buf = BufferUtils.createIntBuffer(w * h);
+                GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, buf);
+                int[] argb = new int[w * h];
+                buf.get(argb);
+                atlas = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                atlas.setRGB(0, 0, w, h, argb, 0, w);
+            }
+            int x = Math.round(icon.getMinU() * atlas.getWidth());
+            int y = Math.round(icon.getMinV() * atlas.getHeight());
+            int iw = Math.round((icon.getMaxU() - icon.getMinU()) * atlas.getWidth());
+            int ih = Math.round((icon.getMaxV() - icon.getMinV()) * atlas.getHeight());
+            if (iw <= 0 || ih <= 0 || x < 0 || y < 0 || x + iw > atlas.getWidth() || y + ih > atlas.getHeight())
+                return null;
+            BufferedImage img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
+            img.getGraphics()
+                .drawImage(atlas.getSubimage(x, y, iw, ih), 0, 0, null);
+            return img;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * Where an icon's texture goes in the zip: lowercase domain, and the
+     * characters Windows cannot have in a file name ("blockOreTin:1") as "_".
+     * scripts/build-catalog.mjs maps icon names the same way.
+     */
     static String texturePath(String icon) {
         String domain = "minecraft", path = icon;
         int colon = icon.indexOf(':');
@@ -297,7 +365,7 @@ public class Dumper {
             domain = icon.substring(0, colon);
             path = icon.substring(colon + 1);
         }
-        return domain + "/" + path + ".png";
+        return domain.toLowerCase() + "/" + path.replaceAll("[:*?\"<>|]", "_") + ".png";
     }
 
     private static List<Map<String, String>> mods() {

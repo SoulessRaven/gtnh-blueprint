@@ -7,6 +7,10 @@ import type { Cell, Grid, Vec3, Facing } from "./model";
 import { edgeBox, cornerBox } from "./core/microblocks.js";
 // @ts-ignore - plain JS shared with the Node tools
 import { shapeTriangles } from "./core/architecture.js";
+import { pipeConnections } from "./pipes";
+import { meBoxes } from "./ae2";
+import { lpBoxes } from "./logistics";
+import { GT_PAINTS } from "./paint";
 
 // Face order matches the catalog: down, up, north, south, west, east.
 const DOWN = 0, UP = 1, NORTH = 2, SOUTH = 3, WEST = 4, EAST = 5;
@@ -186,6 +190,28 @@ function shapeMesh(bufs: { solid: Buffers; blend: Buffers }, grid: Grid, at: Vec
   }
 }
 
+/**
+ * A GregTech pipe as MetaPipeEntity.renderInWorld draws it: a centre box of
+ * its thickness, and for each connected side an arm out to the block edge.
+ * Every face takes the texture of the side it faces, "open" if that side is
+ * connected, so arms show the open texture on faces toward other connections.
+ * A pipe of thickness 1 is a full cube with those six faces.
+ */
+function pipeMesh(buf: Buffers, o: Vec3, p: { thickness: number; open: number; closed: number; paintOpen?: number; paintClosed?: number }, conn: number, tint: [number, number, number], painted = false) {
+  const [open, closed] = painted ? [p.paintOpen ?? p.open, p.paintClosed ?? p.closed] : [p.open, p.closed];
+  const tex = [0, 1, 2, 3, 4, 5].map(d => ((conn >> d) & 1 ? open : closed));
+  if (p.thickness >= 1) { box(buf, o, [0, 0, 0, 1, 1, 1], tex, tint); return; }
+  const lo = (1 - p.thickness) / 2, hi = 1 - lo;
+  // Centre: the faces toward unconnected sides.
+  box(buf, o, [lo, lo, lo, hi, hi, hi], tex, tint, side => ((conn >> side) & 1) === 1);
+  const ARM: Box[] = [
+    [lo, 0, lo, hi, lo, hi], [lo, hi, lo, hi, 1, hi], [lo, lo, 0, hi, hi, lo],
+    [lo, lo, hi, hi, hi, 1], [0, lo, lo, lo, hi, hi], [hi, lo, lo, 1, hi, hi],
+  ];
+  const INNER = [UP, DOWN, SOUTH, NORTH, EAST, WEST];
+  for (let d = 0; d < 6; d++) if ((conn >> d) & 1) box(buf, o, ARM[d], tex, tint, side => side === INNER[d]);
+}
+
 /** Geometry for every block at or below `maxY`, split by render pass. */
 export function buildMeshes(grid: Grid, maxY = Infinity) {
   const solid = new Buffers(), blend = new Buffers(), missing = new Buffers();
@@ -199,7 +225,9 @@ export function buildMeshes(grid: Grid, maxY = Infinity) {
     if (c.shape) { shapeMesh({ solid, blend }, grid, at, c); continue; }
     const b = c.block;
     const buf = b.alpha === "blend" ? blend : solid;
-    const tint = tintRGB(b.tint);
+    // GregTech paint replaces the block's tint (pipes switch to their paint-base tiles).
+    const painted = c.paint !== undefined && c.paint >= 0 && c.paint < 16;
+    const tint = painted ? tintRGB(GT_PAINTS[c.paint!].color) : tintRGB(b.tint);
     const t = c.doorHalf === "upper" && b.upperFaces ? b.upperFaces : b.faces;
     switch (b.shape) {
       case "cube": {
@@ -246,6 +274,10 @@ export function buildMeshes(grid: Grid, maxY = Infinity) {
       }
       case "ladder": box(buf, o, [0, 0, 15 * P, 1, 1, 1], t, tint); break;
       case "torch": box(buf, o, TORCH_AT[c.on ?? "floor"], t, tint); break;
+      case "box": box(buf, o, (b.bounds ?? [0, 0, 0, 1, 1, 1]) as Box, t, tint); break;
+      case "pipe": if (b.pipe) pipeMesh(buf, o, b.pipe, pipeConnections(grid, at, c), tint, painted); break;
+      case "me": if (c.me) for (const m of meBoxes(grid, at, c)) box(buf, o, m.box, m.tex, tint, m.hide); break;
+      case "lp": if (c.lp !== undefined) for (const m of lpBoxes(grid, at, c)) box(buf, o, m.box, m.tex, tint, m.hide); break;
     }
   }
   // Microblocks: each part is a textured box cut from its material block.

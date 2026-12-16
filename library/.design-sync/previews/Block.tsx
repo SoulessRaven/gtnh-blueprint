@@ -27,3 +27,15 @@ export function PanesAndFences() {
     </Structure>
   );
 }
+
+/** GregTech frame boxes, one block with the material in its metadata, drawn in each material's colour. */
+export function FrameBoxes() {
+  const frames = [305, 19, 306, 28, 316, 35, 300, 809, 125, 324, 86, 84];
+  return (
+    <Structure name="Frame boxes" size={[12, 3, 3]} viewHeight={260}>
+      <Fill block="minecraft:stonebrick@0" from={[0, 0, 0]} to={[11, 0, 2]} />
+      {frames.map((m, i) => <Block key={m} block={`gregtech:gt.blockframes@${m}`} at={[i, 1, 1]} />)}
+      {frames.slice(0, 6).map((m, i) => <Block key={`t${m}`} block={`gregtech:gt.blockframes@${m}`} at={[i * 2, 2, 1]} />)}
+    </Structure>
+  );
+}

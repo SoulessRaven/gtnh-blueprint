@@ -4,7 +4,9 @@
   "main": "dist/index.js",
   "scripts": {
     "catalog": "node scripts/build-catalog.mjs",
-    "build": "node build.mjs && tsc -p ."
+    "multiblocks": "node --max-old-space-size=14000 scripts/build-multiblocks.mjs && node scripts/build-catalog.mjs && node scripts/multiblock-list.mjs",
+    "build": "node build.mjs && tsc -p .",
+    "ds:split": "node scripts/split-artifact-data.mjs ds-bundle"
   },
   "description": "React components for designing GTNH 2.9 buildings and exporting Schematica .schematic files",
   "dependencies": {

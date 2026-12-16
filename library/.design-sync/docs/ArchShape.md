@@ -46,4 +46,26 @@ const R = "minecraft:brick_block@0";
 
 Fill the triangular gable ends with wall blocks. A window in a wall at z = 0: `<ArchShape shape="windowFrame" block="minecraft:planks@0" secondary="minecraft:glass_pane@0" at={[2, 1, 0]} to={[4, 2, 0]} facing="north" />`.
 
-In game the player's Schematica build prints shapes with the right orientation, using the hammer and chisel for fix-ups, and adds window glass. Matter Manipulator pastes them too. The material list names each shape and its sawbench recipe.
+In game the player's Schematica build prints shapes with the right orientation, and Matter Manipulator pastes them too. The material list names each shape, its sawbench page and slot, and its recipe (`"sawbench (Roofing page, slot 1): 3 × Oak Wood Planks → 6"`).
+
+The sawbench has 8 pages (Pillar is on two):
+
+| Page | Shapes, in slot order |
+|---|---|
+| Roofing | roof tile, corners, ridges, valleys, overhangs and gables, `bevelledOuterCorner`, `bevelledInnerCorner` |
+| Rounded | cylinders, `anticylinderLargeQuarter`, `pillar`, `post`, `pole`, spheres |
+| Classical | `pillarBase`, `pillar`, capitals, triglyphs, metope, architraves, cornices |
+| Window | `windowFrame`, `windowCorner`, `windowMullion` |
+| Arches | `archD1` to `archD4C` |
+| Railings | balustrades and banisters |
+| Other | `claddingSheet`, `slab`, stairs, slope tiles, `angledRoofRidge`, `doubleRoofTile` |
+| Glow | `squareSE`, `slabSE`, `roofTileSE`, the `slopeTile...SE` set |
+
+Fixing a placed shape in game (ArchitectureCraft 1.12.19 code):
+
+- **Hammer, right-click**: turns the shape a quarter turn on the face it sits on (`turn` + 1, 4 steps). On banisters and balustrade ends it moves the shape to the other side of the block instead (`offsetX` flips).
+- **Hammer, sneak + right-click**: moves the shape onto the next face of the block (`side` + 1, through all 6). Upside-down shapes are `side` 1.
+- **Chisel on an edge of the face**: cuts or rejoins the connection on that side (`disconnected`; windows stop joining their neighbour there).
+- **Chisel on the centre**: takes out the window glass or roof cladding and drops it.
+
+Any orientation the hammer reaches can be drawn with `side` and `turn`; tell the player the hammer clicks when a printed shape comes out wrong.

@@ -1,0 +1,3211 @@
+{
+"stages": [
+"Stone",
+"Steam",
+"LV",
+"MV",
+"HV",
+"EV",
+"IV",
+"LuV",
+"ZPM",
+"UV",
+"UHV",
+"UEV",
+"UIV",
+"UMV",
+"UXV",
+"MAX"
+],
+"upgradeSlots": {
+"ImportBus": 4,
+"ExportBus": 4,
+"LevelEmitter": 4,
+"StorageBus": 5,
+"FormationPlane": 5,
+"Interface": 4,
+"appliedenergistics2:tile.BlockInterface@0": 4,
+"P2PTunnelInterface": 4,
+"appliedenergistics2:tile.BlockIOPort@0": 3,
+"appliedenergistics2:tile.BlockInscriber@0": 3,
+"appliedenergistics2:tile.BlockAdvancedInscriber@0": 5,
+"appliedenergistics2:tile.BlockMolecularAssembler@0": 5,
+"cell": 5
+},
+"jabba": {
+"stacks": 64,
+"maxLevel": 14
+},
+"drawers": {
+"controllerRange": 4,
+"controllerMaxDrawers": 50,
+"upgradeSlots": 5
+},
+"rules": [
+{
+"system": "AE2",
+"topic": "Cards",
+"text": "Cards go in a device's upgrade slots. Slots: import/export bus and level emitter 4, storage bus and formation plane 5, interface 4, IO Port 3, Inscriber 3, Advanced Inscriber 5, Molecular Assembler 5, item cells 5 (set in a Cell Workbench). Each card type also has a per-device maximum (see each card's fits)."
+},
+{
+"system": "AE2",
+"topic": "Bus speed",
+"text": "Items per bus operation = Acceleration (0→1, 1→8, 2→32, 3→64, 4→96) + Hyper-Acceleration (+16/+128/+1024/+8192) + Superluminal (+131072/+1048576/+8388608/+67108864), all sharing the 4 slots."
+},
+{
+"system": "AE2",
+"topic": "Cell bytes",
+"text": "A cell spends bytes per type plus 1 byte per 8 items (2048 L of fluid, 2 essentia, 500 mana). One type fills (bytes − bytesPerType) × unitsPerByte. More types cost bytesPerType each."
+},
+{
+"system": "AE2",
+"topic": "Drives",
+"text": "ME Drive holds 10 cells, ME Chest 1; each takes a channel. Cells add idle power."
+},
+{
+"system": "StorageDrawers",
+"topic": "Capacity",
+"text": "Drawer capacity = base stacks (config) × sum of storage-upgrade multipliers (×1 with none), per drawer slot. 5 upgrade slots."
+},
+{
+"system": "StorageDrawers",
+"topic": "Controller",
+"text": "Drawer Controller links touching drawers (and trim / controller slaves) within 4 blocks on each axis, up to 50 drawers; insert into the controller and items go to matching drawers. A Controller Slave is another access face for the same controller."
+},
+{
+"system": "JABBA",
+"topic": "Capacity",
+"text": "Barrel holds 1 item type, 64 stacks × (1 + storage core slots used). Structural level L (max 14) gives 2^L − 1 core slots; every core upgrade uses slots (storage x3 uses 3, BSpace 2, void 2)."
+},
+{
+"system": "LogisticsPipes",
+"topic": "Power",
+"text": "Logistics pipes run on LP power from a Logistics Power Junction (or a provider block) on the network. Each extract or send costs LP energy (see modules)."
+},
+{
+"system": "LogisticsPipes",
+"topic": "Sink priority",
+"text": "An item goes to the sink with the highest priority class (SinkReply.FixedPriority), then the highest custom priority, then the nearest: Electric Manager > Electric Buffer > Passive Supplier > ItemSink and Polymorphic > Bee Analyser > BeeSink > Terminus > Enchantment > OreDict > GT Type Filter > Mod Based > default-route ItemSink."
+},
+{
+"system": "LogisticsPipes",
+"topic": "Chassis",
+"text": "A chassis pipe faces one inventory and runs its modules on it: Mk1 1 module, Mk2 2, Mk3 3, Mk4 4, Mk5 8. Every pipe has 9 upgrade slots."
+},
+{
+"system": "IronChest",
+"topic": "Upgrades",
+"text": "Chest and tank upgrades change a placed block in place and keep the contents; chain them to skip breaking the chest."
+}
+],
+"items": [
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@26",
+"name": "Redstone Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Adds a redstone mode: the device runs only with, without, or on a pulse of redstone.",
+"fits": [
+{
+"device": "appliedenergistics2:tile.BlockIOPort@0",
+"max": 1
+},
+{
+"device": "ImportBus",
+"max": 1
+},
+{
+"device": "ExportBus",
+"max": 1
+},
+{
+"device": "part_fluid_import",
+"max": 1
+},
+{
+"device": "part_fluid_export",
+"max": 1
+},
+{
+"device": "EssentiaImportBus",
+"max": 1
+},
+{
+"device": "EssentiaExportBus",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@27",
+"name": "Capacity Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "HV",
+"rule": "Opens more filter slots: buses 1 → 5 → 9 with 0/1/2 cards; storage bus and formation plane 18 + 9 per card, up to 63.",
+"fits": [
+{
+"device": "ImportBus",
+"max": 2
+},
+{
+"device": "ExportBus",
+"max": 2
+},
+{
+"device": "StorageBus",
+"max": 5
+},
+{
+"device": "FormationPlane",
+"max": 5
+},
+{
+"device": "part_fluid_import",
+"max": 2
+},
+{
+"device": "part_fluid_export",
+"max": 2
+},
+{
+"device": "part_fluid_storage_bus",
+"max": 5
+},
+{
+"device": "EssentiaImportBus",
+"max": 2
+},
+{
+"device": "EssentiaExportBus",
+"max": 2
+},
+{
+"device": "EssentiaStorageBus",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@29",
+"name": "Fuzzy Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Filter matches by damage range or ignores NBT, instead of the exact item.",
+"fits": [
+{
+"device": "Interface",
+"max": 3
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 3
+},
+{
+"device": "P2PTunnelInterface",
+"max": 3
+},
+{
+"device": "LevelEmitter",
+"max": 1
+},
+{
+"device": "ImportBus",
+"max": 1
+},
+{
+"device": "ExportBus",
+"max": 1
+},
+{
+"device": "StorageBus",
+"max": 1
+},
+{
+"device": "FormationPlane",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemVoidStorageCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolPortableCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemViewCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolMassCannon@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 3
+},
+{
+"device": "part_fluid_interface",
+"max": 3
+},
+{
+"device": "part_fluid_p2p_interface",
+"max": 3
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@30",
+"name": "Acceleration Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Acceleration Card. Buses: items per operation 1 → 8, 32, 64, 96 with 1–4 cards. IO Port, Inscriber, Assembler and Growth Chamber: faster work.",
+"fits": [
+{
+"device": "appliedenergistics2:tile.BlockIOPort@0",
+"max": 3
+},
+{
+"device": "ImportBus",
+"max": 4
+},
+{
+"device": "ExportBus",
+"max": 4
+},
+{
+"device": "appliedenergistics2:item.ToolMassCannon@0",
+"max": 4
+},
+{
+"device": "appliedenergistics2:tile.BlockMolecularAssembler@0",
+"max": 5
+},
+{
+"device": "appliedenergistics2:tile.BlockInscriber@0",
+"max": 3
+},
+{
+"device": "appliedenergistics2:tile.BlockAdvancedInscriber@0",
+"max": 5
+},
+{
+"device": "appliedenergistics2:tile.BlockCrystalGrowthChamber@0",
+"max": 3
+},
+{
+"device": "part_fluid_import",
+"max": 4
+},
+{
+"device": "part_fluid_export",
+"max": 4
+},
+{
+"device": "EssentiaImportBus",
+"max": 4
+},
+{
+"device": "EssentiaExportBus",
+"max": 4
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@31",
+"name": "Inverter Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Filter becomes a blacklist.",
+"fits": [
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemVoidStorageCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolPortableCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemViewCell@0",
+"max": 1
+},
+{
+"device": "StorageBus",
+"max": 1
+},
+{
+"device": "FormationPlane",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolMassCannon@0",
+"max": 1
+},
+{
+"device": "part_fluid_storage_bus",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.void@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.quantum@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.singularity@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.Universe@0",
+"max": 1
+},
+{
+"device": "EssentiaStorageBus",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@53",
+"name": "Crafting Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "HV",
+"rule": "Export bus and level emitter can ask the network to craft what they need; interface can request crafts for its stock.",
+"fits": [
+{
+"device": "Interface",
+"max": 1
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 1
+},
+{
+"device": "P2PTunnelInterface",
+"max": 1
+},
+{
+"device": "LevelEmitter",
+"max": 1
+},
+{
+"device": "ExportBus",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 1
+},
+{
+"device": "part_fluid_interface",
+"max": 1
+},
+{
+"device": "part_fluid_p2p_interface",
+"max": 1
+},
+{
+"device": "part_fluid_export",
+"max": 1
+},
+{
+"device": "EssentiaExportBus",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@54",
+"name": "Pattern Capacity Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "EV",
+"rule": "Each card opens 9 more pattern slots on an interface (9 → 36 with 3).",
+"fits": [
+{
+"device": "Interface",
+"max": 3
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 3
+},
+{
+"device": "P2PTunnelInterface",
+"max": 3
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 3
+},
+{
+"device": "part_fluid_interface",
+"max": 3
+},
+{
+"device": "part_fluid_p2p_interface",
+"max": 3
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@55",
+"name": "Ore Dictionary Filter Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "EV",
+"rule": "Filter by ore dictionary name instead of item slots.",
+"fits": [
+{
+"device": "ImportBus",
+"max": 1
+},
+{
+"device": "ExportBus",
+"max": 1
+},
+{
+"device": "StorageBus",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemVoidStorageCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolPortableCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemViewCell@0",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@56",
+"name": "Hyper-Acceleration Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "ZPM",
+"rule": "Hyper-Acceleration Card. Adds to a bus's items per operation: +16, +128, +1024, +8192 with 1–4 cards. Also IO Port.",
+"fits": [
+{
+"device": "appliedenergistics2:tile.BlockIOPort@0",
+"max": 3
+},
+{
+"device": "ImportBus",
+"max": 4
+},
+{
+"device": "ExportBus",
+"max": 4
+},
+{
+"device": "part_fluid_import",
+"max": 4
+},
+{
+"device": "part_fluid_export",
+"max": 4
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@63",
+"name": "Advanced Blocking Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Interface blocking mode gains a loose mode: block on any item that is in this ME system.",
+"fits": [
+{
+"device": "Interface",
+"max": 1
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 1
+},
+{
+"device": "part_fluid_interface",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@64",
+"name": "Sticky Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "HV",
+"rule": "Items already stored here go here first; a sticky cell or bus is filled before others.",
+"fits": [
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemVoidStorageCell@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ToolPortableCell@0",
+"max": 1
+},
+{
+"device": "StorageBus",
+"max": 1
+},
+{
+"device": "part_fluid_storage_bus",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.void@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.quantum@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.singularity@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.Universe@0",
+"max": 1
+},
+{
+"device": "EssentiaStorageBus",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@65",
+"name": "Locking Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "Interface holds back patterns: until a redstone pulse, until the result comes back, or while redstone is high/low.",
+"fits": [
+{
+"device": "Interface",
+"max": 1
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 1
+},
+{
+"device": "P2PTunnelInterface",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 1
+},
+{
+"device": "part_fluid_interface",
+"max": 1
+},
+{
+"device": "part_fluid_p2p_interface",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@66",
+"name": "Fake Crafting Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "MV",
+"rule": "When this interface pushes a job's final recipe, the crafting job counts as finished without waiting for the result to come back.",
+"fits": [
+{
+"device": "Interface",
+"max": 1
+},
+{
+"device": "appliedenergistics2:tile.BlockInterface@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_interface@0",
+"max": 1
+},
+{
+"device": "part_fluid_interface",
+"max": 1
+},
+{
+"device": "part_fluid_p2p_interface",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@67",
+"name": "Superluminal Acceleration Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "UV",
+"rule": "Adds to a bus's items per operation: +131072, +1048576, +8388608, +67108864 with 1–4 cards. Also IO Port.",
+"fits": [
+{
+"device": "appliedenergistics2:tile.BlockIOPort@0",
+"max": 3
+},
+{
+"device": "ImportBus",
+"max": 4
+},
+{
+"device": "ExportBus",
+"max": 4
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@68",
+"name": "Overflow Void Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "UEV",
+"rule": "Cell destroys items that would not fit, instead of refusing them.",
+"fits": [
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16384@0",
+"max": 1
+},
+{
+"device": "ae2fc:fluid_storage.quantum@0",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemMultiMaterial@69",
+"name": "Equal Distribution Card",
+"mod": "appliedenergistics2",
+"kind": "card",
+"stage": "HV",
+"rule": "Cell splits its bytes evenly between its partitioned types.",
+"fits": [
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"max": 1
+},
+{
+"device": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage64@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage256@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage1024@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage4096@0",
+"max": 1
+},
+{
+"device": "ae2fc:multi_fluid_storage16384@0",
+"max": 1
+}
+]
+},
+{
+"key": "appliedenergistics2:item.ItemBasicStorageCell.1k@0",
+"name": "1k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "HV",
+"rule": "1,024 bytes, up to 63 types; 8 items per byte, 8 bytes per type.",
+"cell": {
+"bytes": 1024,
+"types": 63,
+"perType": 8,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 8128
+}
+},
+{
+"key": "appliedenergistics2:item.ItemBasicStorageCell.4k@0",
+"name": "4k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "HV",
+"rule": "4,096 bytes, up to 63 types; 8 items per byte, 32 bytes per type.",
+"cell": {
+"bytes": 4096,
+"types": 63,
+"perType": 32,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 32512
+}
+},
+{
+"key": "appliedenergistics2:item.ItemBasicStorageCell.16k@0",
+"name": "16k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "EV",
+"rule": "16,384 bytes, up to 63 types; 8 items per byte, 128 bytes per type.",
+"cell": {
+"bytes": 16384,
+"types": 63,
+"perType": 128,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 130048
+}
+},
+{
+"key": "appliedenergistics2:item.ItemBasicStorageCell.64k@0",
+"name": "64k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "EV",
+"rule": "65,536 bytes, up to 63 types; 8 items per byte, 512 bytes per type.",
+"cell": {
+"bytes": 65536,
+"types": 63,
+"perType": 512,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 520192
+}
+},
+{
+"key": "appliedenergistics2:item.ItemAdvancedStorageCell.256k@0",
+"name": "256k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "262,144 bytes, up to 63 types; 8 items per byte, 2048 bytes per type.",
+"cell": {
+"bytes": 262144,
+"types": 63,
+"perType": 2048,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 2080768
+}
+},
+{
+"key": "appliedenergistics2:item.ItemAdvancedStorageCell.1024k@0",
+"name": "1024k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "1,048,576 bytes, up to 63 types; 8 items per byte, 8192 bytes per type.",
+"cell": {
+"bytes": 1048576,
+"types": 63,
+"perType": 8192,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 8323072
+}
+},
+{
+"key": "appliedenergistics2:item.ItemAdvancedStorageCell.4096k@0",
+"name": "4096k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "4,194,304 bytes, up to 63 types; 8 items per byte, 32768 bytes per type.",
+"cell": {
+"bytes": 4194304,
+"types": 63,
+"perType": 32768,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 33292288
+}
+},
+{
+"key": "appliedenergistics2:item.ItemAdvancedStorageCell.16384k@0",
+"name": "16384k ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "UV",
+"rule": "16,777,216 bytes, up to 63 types; 8 items per byte, 131072 bytes per type.",
+"cell": {
+"bytes": 16777216,
+"types": 63,
+"perType": 131072,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 133169152
+}
+},
+{
+"key": "appliedenergistics2:item.ItemExtremeStorageCell.Container@0",
+"name": "Block Container ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "HV",
+"rule": "Block Container cell: holds 1 type of block, 65,536 bytes, 1 type, 8 bytes per type, 8 items per byte.",
+"cell": {
+"bytes": 65536,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 524224
+}
+},
+{
+"key": "appliedenergistics2:item.ItemExtremeStorageCell.Quantum@0",
+"name": "Quantum ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "UEV",
+"rule": "134,217,727 bytes, 1 type, 8 bytes per type, 8 items per byte.",
+"cell": {
+"bytes": 134217727,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 1073741752
+}
+},
+{
+"key": "appliedenergistics2:item.ItemExtremeStorageCell.Singularity@0",
+"name": "Digital Singularity ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "UEV",
+"rule": "576,460,752,303,423,487 bytes, 1 type, 4096 bytes per type, 8 items per byte.",
+"cell": {
+"bytes": 576460752303423487,
+"types": 1,
+"perType": 4096,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 4611686018427355128
+}
+},
+{
+"key": "appliedenergistics2:item.ItemExtremeStorageCell.Universe@0",
+"name": "Artificial Universe ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": null,
+"rule": "576,460,752,303,423,487 bytes, 63 types, 16384 bytes per type, 8 items per byte.",
+"noRecipe": true,
+"cell": {
+"bytes": 576460752303423487,
+"types": 63,
+"perType": 16384,
+"unitsPerByte": 8,
+"unit": "items",
+"oneType": 4611686018427256824
+}
+},
+{
+"key": "appliedenergistics2:item.ItemVoidStorageCell@0",
+"name": "Void ME Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Accepts and destroys whatever its partition allows. Use with a partition, or it voids everything sent to it."
+},
+{
+"key": "appliedenergistics2:item.ItemViewCell@0",
+"name": "View Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "MV",
+"rule": "Goes in a terminal's view-cell slots to filter what the terminal shows. Stores nothing."
+},
+{
+"key": "appliedenergistics2:item.ItemSpatialStorageCell.2Cubed@0",
+"name": "2³ Spatial Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "Spatial IO Port cell: holds the blocks inside a spatial pylon frame up to 2×2×2."
+},
+{
+"key": "appliedenergistics2:item.ItemSpatialStorageCell.16Cubed@0",
+"name": "16³ Spatial Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "Spatial IO Port cell: holds the blocks inside a spatial pylon frame up to 16×16×16."
+},
+{
+"key": "appliedenergistics2:item.ItemSpatialStorageCell.128Cubed@0",
+"name": "128³ Spatial Storage Cell",
+"mod": "appliedenergistics2",
+"kind": "cell",
+"stage": "IV",
+"rule": "Spatial IO Port cell: holds the blocks inside a spatial pylon frame up to 128×128×128."
+},
+{
+"key": "ae2fc:fluid_storage1@0",
+"name": "1k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "1,024 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 1024,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 2080768
+}
+},
+{
+"key": "ae2fc:fluid_storage4@0",
+"name": "4k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "4,096 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 4096,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 8372224
+}
+},
+{
+"key": "ae2fc:fluid_storage16@0",
+"name": "16k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "16,384 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 16384,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 33538048
+}
+},
+{
+"key": "ae2fc:fluid_storage64@0",
+"name": "64k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "65,536 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 65536,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 134201344
+}
+},
+{
+"key": "ae2fc:fluid_storage256@0",
+"name": "256k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "262,144 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 262144,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 536854528
+}
+},
+{
+"key": "ae2fc:fluid_storage1024@0",
+"name": "1024k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "1,048,576 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 1048576,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 2147467264
+}
+},
+{
+"key": "ae2fc:fluid_storage4096@0",
+"name": "4096k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "4,194,304 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 4194304,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 8589918208
+}
+},
+{
+"key": "ae2fc:fluid_storage16384@0",
+"name": "16384k ME Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "UV",
+"rule": "16,777,216 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 16777216,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 34359721984
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage1@0",
+"name": "1k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "1,024 bytes, up to 5 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 1024,
+"types": 5,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 2080768
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage4@0",
+"name": "4k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "4,096 bytes, up to 5 types; 2048 L per byte, 32 bytes per type.",
+"cell": {
+"bytes": 4096,
+"types": 5,
+"perType": 32,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 8323072
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage16@0",
+"name": "16k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "16,384 bytes, up to 5 types; 2048 L per byte, 128 bytes per type.",
+"cell": {
+"bytes": 16384,
+"types": 5,
+"perType": 128,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 33292288
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage64@0",
+"name": "64k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "EV",
+"rule": "65,536 bytes, up to 5 types; 2048 L per byte, 512 bytes per type.",
+"cell": {
+"bytes": 65536,
+"types": 5,
+"perType": 512,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 133169152
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage256@0",
+"name": "256k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "262,144 bytes, up to 5 types; 2048 L per byte, 2048 bytes per type.",
+"cell": {
+"bytes": 262144,
+"types": 5,
+"perType": 2048,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 532676608
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage1024@0",
+"name": "1024k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "1,048,576 bytes, up to 5 types; 2048 L per byte, 8192 bytes per type.",
+"cell": {
+"bytes": 1048576,
+"types": 5,
+"perType": 8192,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 2130706432
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage4096@0",
+"name": "4096k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "IV",
+"rule": "4,194,304 bytes, up to 5 types; 2048 L per byte, 32768 bytes per type.",
+"cell": {
+"bytes": 4194304,
+"types": 5,
+"perType": 32768,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 8522825728
+}
+},
+{
+"key": "ae2fc:multi_fluid_storage16384@0",
+"name": "16384k ME Multi-Fluid Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "UV",
+"rule": "16,777,216 bytes, up to 5 types; 2048 L per byte, 131072 bytes per type.",
+"cell": {
+"bytes": 16777216,
+"types": 5,
+"perType": 131072,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 34091302912
+}
+},
+{
+"key": "ae2fc:fluid_storage.quantum@0",
+"name": "ME Fluid Quantum Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "UEV",
+"rule": "134,217,727 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 134217727,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 274877888512
+}
+},
+{
+"key": "ae2fc:fluid_storage.singularity@0",
+"name": "ME Fluid Digital Singularity Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "UEV",
+"rule": "2,251,799,813,685,247 bytes, up to 1 types; 2048 L per byte, 8 bytes per type.",
+"cell": {
+"bytes": 2251799813685247,
+"types": 1,
+"perType": 8,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 4611686018427369472
+}
+},
+{
+"key": "ae2fc:fluid_storage.Universe@0",
+"name": "ME Fluid Artificial Universe Storage Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": null,
+"rule": "4,503,599,627,370,495 bytes, up to 63 types; 2048 L per byte, 16384 bytes per type.",
+"noRecipe": true,
+"cell": {
+"bytes": 4503599627370495,
+"types": 63,
+"perType": 16384,
+"unitsPerByte": 2048,
+"unit": "L",
+"oneType": 9223372036821219328
+}
+},
+{
+"key": "ae2fc:fluid_storage.void@0",
+"name": "ME Fluid Void Cell",
+"mod": "ae2fc",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Fluid void cell: destroys the fluids its partition allows."
+},
+{
+"key": "thaumicenergistics:storage.essentia@0",
+"name": "1k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "1,024 bytes, up to 12 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 1024,
+"types": 12,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@1",
+"name": "4k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "4,096 bytes, up to 12 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 4096,
+"types": 12,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@2",
+"name": "16k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "16,384 bytes, up to 12 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 16384,
+"types": 12,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@3",
+"name": "64k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "65,536 bytes, up to 12 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 65536,
+"types": 12,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@5",
+"name": "256k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "262,144 bytes, up to 24 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 262144,
+"types": 24,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@6",
+"name": "1024k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "1,048,576 bytes, up to 36 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 1048576,
+"types": 36,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@7",
+"name": "4096k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "EV",
+"rule": "4,194,304 bytes, up to 48 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 4194304,
+"types": 48,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@8",
+"name": "16384k ME Essentia Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "UV",
+"rule": "16,777,216 bytes, up to 60 aspect types; 2 essentia per byte.",
+"cell": {
+"bytes": 16777216,
+"types": 60,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@9",
+"name": "ME Essentia Quantum Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "UEV",
+"rule": "134,217,727 bytes, up to 1 aspect type; 2 essentia per byte.",
+"cell": {
+"bytes": 134217727,
+"types": 1,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "thaumicenergistics:storage.essentia@10",
+"name": "ME Essentia Digital Singularity Storage Cell",
+"mod": "thaumicenergistics",
+"kind": "cell",
+"stage": "UEV",
+"rule": "2,305,843,009,213,693,951 bytes, up to 1 aspect type; 2 essentia per byte.",
+"cell": {
+"bytes": 2305843009213693951,
+"types": 1,
+"unitsPerByte": 2,
+"unit": "essentia"
+}
+},
+{
+"key": "ae2thing_ab:mana_cell_1k@0",
+"name": "1k Mana Storage Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "HV",
+"rule": "1,000 bytes, up to 1 types; 500 mana per byte, 0 bytes per type.",
+"cell": {
+"bytes": 1000,
+"types": 1,
+"perType": 0,
+"unitsPerByte": 500,
+"unit": "mana",
+"oneType": 500000
+}
+},
+{
+"key": "ae2thing_ab:mana_cell_4k@0",
+"name": "4k Mana Storage Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "HV",
+"rule": "4,000 bytes, up to 1 types; 500 mana per byte, 0 bytes per type.",
+"cell": {
+"bytes": 4000,
+"types": 1,
+"perType": 0,
+"unitsPerByte": 500,
+"unit": "mana",
+"oneType": 2000000
+}
+},
+{
+"key": "ae2thing_ab:mana_cell_16k@0",
+"name": "16k Mana Storage Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "EV",
+"rule": "16,000 bytes, up to 1 types; 500 mana per byte, 0 bytes per type.",
+"cell": {
+"bytes": 16000,
+"types": 1,
+"perType": 0,
+"unitsPerByte": 500,
+"unit": "mana",
+"oneType": 8000000
+}
+},
+{
+"key": "ae2thing_ab:mana_cell_64k@0",
+"name": "64k Mana Storage Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "EV",
+"rule": "64,000 bytes, up to 1 types; 500 mana per byte, 0 bytes per type.",
+"cell": {
+"bytes": 64000,
+"types": 1,
+"perType": 0,
+"unitsPerByte": 500,
+"unit": "mana",
+"oneType": 32000000
+}
+},
+{
+"key": "ae2thing_ab:mana_cell_256k@0",
+"name": "256k Mana Storage Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "IV",
+"rule": "256,000 bytes, up to 1 types; 500 mana per byte, 0 bytes per type.",
+"cell": {
+"bytes": 256000,
+"types": 1,
+"perType": 0,
+"unitsPerByte": 500,
+"unit": "mana",
+"oneType": 128000000
+}
+},
+{
+"key": "ae2thing:infinity_cell@0",
+"name": "ME Infinity Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Late-game ae2thing cell (capacity not read from code here; check NEI)."
+},
+{
+"key": "ae2thing:infinity_fluid_cell@0",
+"name": "ME Infinity Fluid Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Late-game ae2thing cell (capacity not read from code here; check NEI)."
+},
+{
+"key": "ae2thing:infinity_essentia_cell@0",
+"name": "ME Infinity Essentia Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Late-game ae2thing cell (capacity not read from code here; check NEI)."
+},
+{
+"key": "ae2thing:infinity_universal_cell@0",
+"name": "ME Infinity Universal Cell",
+"mod": "ae2thing",
+"kind": "cell",
+"stage": "UEV",
+"rule": "Late-game ae2thing cell (capacity not read from code here; check NEI)."
+},
+{
+"key": "LogisticsPipes:item.itemModule@0",
+"name": "Blank Module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Crafting ingredient for the other modules. Does nothing in a chassis."
+},
+{
+"key": "LogisticsPipes:item.itemModule@1",
+"name": "ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Passive destination: the inventory accepts the items in its filter (or, set to default route, anything nobody else wants)."
+},
+{
+"key": "LogisticsPipes:item.itemModule@2",
+"name": "Passive Supplier module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Accepts the filtered items only until the inventory holds the set amounts."
+},
+{
+"key": "LogisticsPipes:item.itemModule@3",
+"name": "Extractor module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Pulls from the inventory and sends to any sink: 5 items every 20 ticks, 5 LP energy each."
+},
+{
+"key": "LogisticsPipes:item.itemModule@4",
+"name": "Polymorphic ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Accepts any item that is already in the inventory."
+},
+{
+"key": "LogisticsPipes:item.itemModule@5",
+"name": "QuickSort module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Empties the inventory by sending stacks to wherever they are wanted."
+},
+{
+"key": "LogisticsPipes:item.itemModule@6",
+"name": "Terminus module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink for the filtered items at Terminus priority: below ItemSink and Passive Supplier, above the OreDict / Mod / Type-filter sinks and the default route."
+},
+{
+"key": "LogisticsPipes:item.itemModule@7",
+"name": "Advanced Extractor module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Extractor with a filter: 5 items every 20 ticks, 6 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@8",
+"name": "Bee Analyzer module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Bee analyser for Forestry setups."
+},
+{
+"key": "LogisticsPipes:item.itemModule@9",
+"name": "BeeSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink by bee genetics."
+},
+{
+"key": "LogisticsPipes:item.itemModule@10",
+"name": "Apiary Refiller module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Refills apiaries with princesses and drones."
+},
+{
+"key": "LogisticsPipes:item.itemModule@11",
+"name": "Drone Terminus module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Terminus for drones."
+},
+{
+"key": "LogisticsPipes:item.itemModule@12",
+"name": "Mod Based ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink for every item from the listed mods."
+},
+{
+"key": "LogisticsPipes:item.itemModule@13",
+"name": "OreDict ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink by ore dictionary name."
+},
+{
+"key": "LogisticsPipes:item.itemModule@14",
+"name": "CC Based QuickSort module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "QuickSort controlled by ComputerCraft."
+},
+{
+"key": "LogisticsPipes:item.itemModule@15",
+"name": "CC Based ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "ItemSink controlled by ComputerCraft."
+},
+{
+"key": "LogisticsPipes:item.itemModule@16",
+"name": "Creative Tab Based ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink for every item in the listed creative tabs."
+},
+{
+"key": "LogisticsPipes:item.itemModule@17",
+"name": "Type Filter ItemSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink by GregTech item type (ore, dust, ingot…)."
+},
+{
+"key": "LogisticsPipes:item.itemModule@30",
+"name": "Thaumic AspectSink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink by Thaumcraft aspect."
+},
+{
+"key": "LogisticsPipes:item.itemModule@31",
+"name": "Enchantment Sink module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink for enchanted items."
+},
+{
+"key": "LogisticsPipes:item.itemModule@103",
+"name": "Extractor MK2 module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Extractor: 32 items every 20 ticks, 7 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@107",
+"name": "Advanced Extractor MK2",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Filtered extractor: 32 items every 20 ticks, 8 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@131",
+"name": "Enchantment Sink module MK2",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Sink for enchanted items, with a filter."
+},
+{
+"key": "LogisticsPipes:item.itemModule@203",
+"name": "Extractor MK3 module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Extractor: 64 items every tick, 10 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@207",
+"name": "Advanced Extractor MK3",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Filtered extractor: 64 items every tick, 11 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@300",
+"name": "Electric Manager module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Charges or discharges IC2 items in the inventory."
+},
+{
+"key": "LogisticsPipes:item.itemModule@301",
+"name": "Electric Buffer module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": null,
+"rule": "Buffers IC2 charged items.",
+"noRecipe": true
+},
+{
+"key": "LogisticsPipes:item.itemModule@500",
+"name": "Provider module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Provider: on request sends 8 items, 1 stack per operation, 1 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@501",
+"name": "Provider module MK2",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Provider: on request sends 128 items, 8 stacks per operation, 2 LP energy."
+},
+{
+"key": "LogisticsPipes:item.itemModule@502",
+"name": "Active Supplier Module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Requests items from the network to keep the inventory stocked."
+},
+{
+"key": "LogisticsPipes:item.itemModule@600",
+"name": "Crafting module",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Crafting-pipe behaviour inside a chassis: offers its recipe to the network."
+},
+{
+"key": "LogisticsPipes:item.itemModule@601",
+"name": "Crafting module MK2",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "MV",
+"rule": "Crafting module, faster."
+},
+{
+"key": "LogisticsPipes:item.itemModule@602",
+"name": "Crafting module MK3",
+"mod": "LogisticsPipes",
+"kind": "module",
+"stage": "HV",
+"rule": "Crafting module, fastest, with a buffer."
+},
+{
+"key": "LogisticsPipes:item.PipeLogisticsChassiMk1@0",
+"name": "Logistics Chassis Mk1",
+"mod": "LogisticsPipes",
+"kind": "chassis",
+"stage": "LV",
+"rule": "Logistics chassis pipe: holds 1 module; each module works on the inventory the chassis faces.",
+"slots": 1
+},
+{
+"key": "LogisticsPipes:item.PipeLogisticsChassiMk2@0",
+"name": "Logistics Chassis Mk2",
+"mod": "LogisticsPipes",
+"kind": "chassis",
+"stage": "LV",
+"rule": "Logistics chassis pipe: holds 2 modules; each module works on the inventory the chassis faces.",
+"slots": 2
+},
+{
+"key": "LogisticsPipes:item.PipeLogisticsChassiMk3@0",
+"name": "Logistics Chassis Mk3",
+"mod": "LogisticsPipes",
+"kind": "chassis",
+"stage": "LV",
+"rule": "Logistics chassis pipe: holds 3 modules; each module works on the inventory the chassis faces.",
+"slots": 3
+},
+{
+"key": "LogisticsPipes:item.PipeLogisticsChassiMk4@0",
+"name": "Logistics Chassis Mk4",
+"mod": "LogisticsPipes",
+"kind": "chassis",
+"stage": "MV",
+"rule": "Logistics chassis pipe: holds 4 modules; each module works on the inventory the chassis faces.",
+"slots": 4
+},
+{
+"key": "LogisticsPipes:item.PipeLogisticsChassiMk5@0",
+"name": "Logistics Chassis Mk5",
+"mod": "LogisticsPipes",
+"kind": "chassis",
+"stage": "HV",
+"rule": "Logistics chassis pipe: holds 8 modules; each module works on the inventory the chassis faces.",
+"slots": 8
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@0",
+"name": "Sneaky Upgrade (UP)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the up face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@1",
+"name": "Sneaky Upgrade (DOWN)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the down face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@2",
+"name": "Sneaky Upgrade (NORTH)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the north face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@3",
+"name": "Sneaky Upgrade (SOUTH)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the south face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@4",
+"name": "Sneaky Upgrade (EAST)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the east face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@5",
+"name": "Sneaky Upgrade (WEST)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe inserts/extracts on the west face of the inventory instead of the face it touches. Item sinks and all pipes."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@6",
+"name": "Sneaky Combination Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": null,
+"rule": "Sneaky upgrade that can set a different face per module.",
+"noRecipe": true
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@10",
+"name": "Disconnection Upgrade (UP)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward up."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@11",
+"name": "Disconnection Upgrade (DOWN)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward down."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@12",
+"name": "Disconnection Upgrade (NORTH)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward north."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@13",
+"name": "Disconnection Upgrade (SOUTH)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward south."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@14",
+"name": "Disconnection Upgrade (EAST)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward east."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@15",
+"name": "Disconnection Upgrade (WEST)",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe does not connect toward west."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@20",
+"name": "Item Speed Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Items leave this pipe faster. Any pipe."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@21",
+"name": "Advanced Satellite Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Crafting pipe/module: each ingredient slot can use its own satellite."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@22",
+"name": "Fluid Crafting Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Crafting pipe/module: recipe can take fluids (one slot per upgrade, up to 3)."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@23",
+"name": "Crafting Byproduct Extraction Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Crafting pipe/module: by-products in the machine are extracted and sent away."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@24",
+"name": "Placement Rules Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Active supplier: places items by pattern slot (placement rules)."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@25",
+"name": "Fuzzy Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Crafting pipe/module and basic pipe/ItemSink: match by ore dictionary or ignore damage/NBT."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@26",
+"name": "Crafting Cleanup Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Crafting pipe/module: clears leftover ingredients from the machine (up to 4)."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@30",
+"name": "Power Transportation Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": null,
+"rule": "Pipe carries LP power along to the next pipes.",
+"noRecipe": true
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@32",
+"name": "TE Power Supplier Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": null,
+"rule": "Pipe supplies RF from LP power to the attached block.",
+"noRecipe": true
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@41",
+"name": "Crafting Monitoring Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Request table: shows running crafting jobs."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@42",
+"name": "Opaque Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Pipe renders as a solid block (no visible items)."
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@43",
+"name": "Logic Controller Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": null,
+"rule": "Adds logic control to the pipe.",
+"noRecipe": true
+},
+{
+"key": "LogisticsPipes:item.itemUpgrade@44",
+"name": "Upgrade Module Upgrade",
+"mod": "LogisticsPipes",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Chassis: lets each module have its own upgrades."
+},
+{
+"key": "StorageDrawers:upgrade@2",
+"name": "Storage Upgrade (II)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Storage multiplier ×2. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 2
+},
+{
+"key": "StorageDrawers:upgrade@3",
+"name": "Storage Upgrade (III)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Storage multiplier ×4. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 4
+},
+{
+"key": "StorageDrawers:upgrade@4",
+"name": "Storage Upgrade (IV)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Storage multiplier ×8. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 8
+},
+{
+"key": "StorageDrawers:upgrade@5",
+"name": "Storage Upgrade (V)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Storage multiplier ×16. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 16
+},
+{
+"key": "StorageDrawers:upgrade@6",
+"name": "Storage Upgrade (VI)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Storage multiplier ×32. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 32
+},
+{
+"key": "StorageDrawers:upgrade@7",
+"name": "Storage Upgrade (VII)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Storage multiplier ×64. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 64
+},
+{
+"key": "StorageDrawers:upgrade@8",
+"name": "Storage Upgrade (VIII)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Storage multiplier ×128. Multipliers in a drawer's 5 upgrade slots add up; capacity = base stacks × sum.",
+"multiplier": 128
+},
+{
+"key": "StorageDrawers:upgradeStatus@1",
+"name": "Status Upgrade (I)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Shows when a drawer is full."
+},
+{
+"key": "StorageDrawers:upgradeStatus@2",
+"name": "Status Upgrade (II)",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Shows each drawer's fill level."
+},
+{
+"key": "StorageDrawers:upgradeVoid@0",
+"name": "Void Upgrade",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Destroys items inserted past capacity (keeps the drawer accepting)."
+},
+{
+"key": "StorageDrawers:upgradeRedstone@0",
+"name": "Redstone Upgrade",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Redstone signal from total fill."
+},
+{
+"key": "StorageDrawers:upgradeRedstone@1",
+"name": "Redstone Max Upgrade",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Redstone signal from the fullest slot."
+},
+{
+"key": "StorageDrawers:upgradeRedstone@2",
+"name": "Redstone Min Upgrade",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Redstone signal from the emptiest slot."
+},
+{
+"key": "StorageDrawers:upgradeDowngrade@0",
+"name": "Storage Downgrade",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Sets base storage to 1 stack per drawer."
+},
+{
+"key": "StorageDrawers:upgradeLock@0",
+"name": "Drawer Key",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Locks a drawer to its item even when empty."
+},
+{
+"key": "StorageDrawers:shroudKey@0",
+"name": "Concealment Key",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Hides item labels."
+},
+{
+"key": "StorageDrawers:quantifyKey@0",
+"name": "Quantify Key",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Shows item counts on the drawer face."
+},
+{
+"key": "StorageDrawers:personalKey@0",
+"name": "Personal Key",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Only the owner can use the drawer."
+},
+{
+"key": "StorageDrawers:upgradeTemplate@0",
+"name": "Upgrade Template",
+"mod": "StorageDrawers",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Blank used to craft the other upgrades."
+},
+{
+"key": "JABBA:upgradeCore@0",
+"name": "Storage upgrade",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Core upgrade, uses 1 core slot: +64 stacks.",
+"slots": 1
+},
+{
+"key": "JABBA:upgradeCore@1",
+"name": "BSpace upgrade",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Core upgrade, uses 2 core slots: BSpace: link barrels with the tuning fork to share one inventory.",
+"slots": 2
+},
+{
+"key": "JABBA:upgradeCore@2",
+"name": "Redstone upgrade",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Core upgrade, uses 1 core slot: enables redstone facades (signal by fill).",
+"slots": 1
+},
+{
+"key": "JABBA:upgradeCore@3",
+"name": "Hopper upgrade",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Core upgrade, uses 1 core slot: enables hopper facades (push items out of that face).",
+"slots": 1
+},
+{
+"key": "JABBA:upgradeCore@4",
+"name": "Storage upgrade x3",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Core upgrade, uses 3 core slots: +192 stacks.",
+"slots": 3
+},
+{
+"key": "JABBA:upgradeCore@5",
+"name": "Storage upgrade x9",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Core upgrade, uses 9 core slots: +576 stacks.",
+"slots": 9
+},
+{
+"key": "JABBA:upgradeCore@6",
+"name": "Storage upgrade x27",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Core upgrade, uses 27 core slots: +1728 stacks.",
+"slots": 27
+},
+{
+"key": "JABBA:upgradeCore@7",
+"name": "Void upgrade",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Core upgrade, uses 2 core slots: destroys items past capacity.",
+"slots": 2
+},
+{
+"key": "JABBA:upgradeCore@8",
+"name": "Storage upgrade x81",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "HV",
+"rule": "Core upgrade, uses 81 core slots: +5184 stacks.",
+"slots": 81
+},
+{
+"key": "JABBA:upgradeCore@9",
+"name": "Storage upgrade x243",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "HV",
+"rule": "Core upgrade, uses 243 core slots: +15552 stacks.",
+"slots": 243
+},
+{
+"key": "JABBA:upgradeCore@11",
+"name": "Storage upgrade x729",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Core upgrade, uses 729 core slots: +46656 stacks.",
+"slots": 729
+},
+{
+"key": "JABBA:upgradeCore@12",
+"name": "Storage upgrade x2187",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Core upgrade, uses 2187 core slots: +139968 stacks.",
+"slots": 2187
+},
+{
+"key": "JABBA:upgradeCore@13",
+"name": "Storage upgrade x6561",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "IV",
+"rule": "Core upgrade, uses 6561 core slots: +419904 stacks.",
+"slots": 6561
+},
+{
+"key": "JABBA:upgradeStructural@0",
+"name": "Structural MK1",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Structural level 1 (made with plankWood): barrel gets 1 core slots. Apply levels in order.",
+"level": 1,
+"coreSlots": 1
+},
+{
+"key": "JABBA:upgradeStructural@1",
+"name": "Structural MK2",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Structural level 2 (made with plateCopper): barrel gets 3 core slots. Apply levels in order.",
+"level": 2,
+"coreSlots": 3
+},
+{
+"key": "JABBA:upgradeStructural@2",
+"name": "Structural MK3",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Structural level 3 (made with plateIron): barrel gets 7 core slots. Apply levels in order.",
+"level": 3,
+"coreSlots": 7
+},
+{
+"key": "JABBA:upgradeStructural@3",
+"name": "Structural MK4",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Structural level 4 (made with plateBronze): barrel gets 15 core slots. Apply levels in order.",
+"level": 4,
+"coreSlots": 15
+},
+{
+"key": "JABBA:upgradeStructural@4",
+"name": "Structural MK5",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Structural level 5 (made with plateSteel): barrel gets 31 core slots. Apply levels in order.",
+"level": 5,
+"coreSlots": 31
+},
+{
+"key": "JABBA:upgradeStructural@5",
+"name": "Structural MK6",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Structural level 6 (made with plateAluminium): barrel gets 63 core slots. Apply levels in order.",
+"level": 6,
+"coreSlots": 63
+},
+{
+"key": "JABBA:upgradeStructural@6",
+"name": "Structural MK7",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Structural level 7 (made with plateStainlessSteel): barrel gets 127 core slots. Apply levels in order.",
+"level": 7,
+"coreSlots": 127
+},
+{
+"key": "JABBA:upgradeStructural@7",
+"name": "Structural MK8",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Structural level 8 (made with plateTitanium): barrel gets 255 core slots. Apply levels in order.",
+"level": 8,
+"coreSlots": 255
+},
+{
+"key": "JABBA:upgradeStructural@8",
+"name": "Structural MK9",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Structural level 9 (made with plateTungstenSteel): barrel gets 511 core slots. Apply levels in order.",
+"level": 9,
+"coreSlots": 511
+},
+{
+"key": "JABBA:upgradeStructural@9",
+"name": "Structural MK10",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Structural level 10 (made with plateChrome): barrel gets 1023 core slots. Apply levels in order.",
+"level": 10,
+"coreSlots": 1023
+},
+{
+"key": "JABBA:upgradeStructural@10",
+"name": "Structural MK11",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Structural level 11 (made with plateIridium): barrel gets 2047 core slots. Apply levels in order.",
+"level": 11,
+"coreSlots": 2047
+},
+{
+"key": "JABBA:upgradeStructural@11",
+"name": "Structural MK12",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Structural level 12 (made with plateOsmium): barrel gets 4095 core slots. Apply levels in order.",
+"level": 12,
+"coreSlots": 4095
+},
+{
+"key": "JABBA:upgradeStructural@12",
+"name": "Structural MK13",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "UV",
+"rule": "Structural level 13 (made with plateNeutronium): barrel gets 8191 core slots. Apply levels in order.",
+"level": 13,
+"coreSlots": 8191
+},
+{
+"key": "JABBA:upgradeStructural@13",
+"name": "Structural MK14",
+"mod": "JABBA",
+"kind": "upgrade",
+"stage": "UV",
+"rule": "Structural level 14 (made with plateBlackPlutonium): barrel gets 16383 core slots. Apply levels in order.",
+"level": 14,
+"coreSlots": 16383
+},
+{
+"key": "JABBA:upgradeSide@1",
+"name": "Hopper facade",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "Steam",
+"rule": "Facade: hopper output on that face."
+},
+{
+"key": "JABBA:upgradeSide@2",
+"name": "Redstone facade",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "Steam",
+"rule": "Facade: redstone output on that face."
+},
+{
+"key": "JABBA:hammer@0",
+"name": "Barrel Hammer",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "Stone",
+"rule": "Removes upgrades (mode picks which)."
+},
+{
+"key": "JABBA:tuningFork@0",
+"name": "B-Space tuning fork",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "Stone",
+"rule": "Links BSpace barrels."
+},
+{
+"key": "JABBA:mover@0",
+"name": "Dolly",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "Steam",
+"rule": "Dolly: picks up a container with its contents."
+},
+{
+"key": "JABBA:moverDiamond@0",
+"name": "Diamond Dolly",
+"mod": "JABBA",
+"kind": "tool",
+"stage": "MV",
+"rule": "Diamond dolly: also moves spawners and more containers."
+},
+{
+"key": "IronChest:copperIronUpgrade@0",
+"name": "Copper to Iron Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:copperSteelUpgrade@0",
+"name": "Copper to Steel Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:crystalDarkSteelUpgrade@0",
+"name": "Crystal to Dark Steel Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:diamondCrystalUpgrade@0",
+"name": "Diamond to Crystal Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:diamondDarkSteelUpgrade@0",
+"name": "Diamond to Dark Steel Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:diamondObsidianUpgrade@0",
+"name": "Diamond to Obsidian Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:goldDiamondUpgrade@0",
+"name": "Gold to Diamond Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:ironGoldUpgrade@0",
+"name": "Iron to Gold Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:ironSteelUpgrade@0",
+"name": "Iron to Steel Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:obsidianDarkSteelUpgrade@0",
+"name": "Obsidian to Dark Steel Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:steelGoldUpgrade@0",
+"name": "Steel to Gold Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:woodCopperUpgrade@0",
+"name": "Wood to Copper Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "IronChest:woodIronUpgrade@0",
+"name": "Wood to Iron Chest Upgrade",
+"mod": "IronChest",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
+},
+{
+"key": "irontank:copperIronUpgrade@0",
+"name": "Copper to Iron Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:copperSilverUpgrade@0",
+"name": "Copper to Steel Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:diamondEmeraldUpgrade@0",
+"name": "Diamond to Aluminium Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:diamondObsidianUpgrade@0",
+"name": "Diamond to Obsidian Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:emeraldStainlesssteelUpgrade@0",
+"name": "Aluminium to Stainless Steel Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:glassCopperUpgrade@0",
+"name": "Glass to Copper Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:glassIronUpgrade@0",
+"name": "Glass to Iron Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:goldDiamondUpgrade@0",
+"name": "Gold to Diamond Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:ironGoldUpgrade@0",
+"name": "Iron to Gold Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "Stone",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:silverDiamondUpgrade@0",
+"name": "Steel to Diamond Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "LV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:silverGoldUpgrade@0",
+"name": "Steel to Gold Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "Steam",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:stainlesssteelTitaniumUpgrade@0",
+"name": "Stainless Steel to Titanium Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "MV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+},
+{
+"key": "irontank:titaniumTungstensteelUpgrade@0",
+"name": "Titanium to Tungstensteel Tank Upgrade",
+"mod": "irontank",
+"kind": "upgrade",
+"stage": "EV",
+"rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
+}
+]
+}
