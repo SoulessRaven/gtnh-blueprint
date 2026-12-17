@@ -568,11 +568,11 @@ download is blocked, **Copy blueprint** copies a JSON version.
 
 **Copy for game** copies the design for the Blueprint In Game mod (an
 optional add-on; the library doesn't depend on it), to paste into its
-Blueprint Monitor. The code is `GTNHBP2:` followed by the base64 of gzipped
-JSON in the `gtnh-blueprint/2` format. It is **Copy blueprint**'s
+Blueprint Monitor. The code is `GTNHBPG1:` followed by the base64 of gzipped
+JSON in the `gtnh-blueprint-game/1` format. It is **Copy blueprint**'s
 `gtnh-blueprint/1` with these changes:
 
-- `"format": "gtnh-blueprint/2"`, and `"data": "2.9.2"`: the GTNH version
+- `"format": "gtnh-blueprint-game/1"`, and `"data": "2.9.2"`: the GTNH version
   the library's block names and tile text come from.
 - Each block row is `[x, y, z, name, meta, kind]`. The kind says what the
   block is, for the mod's tabs and projector filters:

@@ -114,7 +114,7 @@ npm run build
   ArchitectureCraft shapes included. It's based on an older Matter
   Manipulator (0.1.55) than GTNH 2.9.3 ships (0.1.79).
 - **Blueprint In Game (in development):** **Copy for game** copies the design
-  as a `GTNHBP2:` code for an optional companion mod. In game, its Blueprint
+  as a `GTNHBPG1:` code for an optional companion mod. In game, its Blueprint
   Monitor will work out the build's materials from the pack's own recipes,
   check linked chests, ME and Logistics Pipes networks for what's ready, and
   project the build as ghost blocks. The code's format is described in

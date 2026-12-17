@@ -22,7 +22,7 @@ import { itemStatusProblems, meNetworkProblems } from "./aenet";
 export type Vec3 = [number, number, number];
 
 /** What Copy for game writes before the base64 of its gzipped JSON. */
-export const GAME_CODE_PREFIX = "GTNHBP2:";
+export const GAME_CODE_PREFIX = "GTNHBPG1:";
 /** The GTNH version the library's data (and so a design's block names and tile text) comes from. */
 export const GAME_DATA = "2.9.2";
 export type Facing = "north" | "south" | "east" | "west";
@@ -456,7 +456,7 @@ export class Grid {
   }
 
   /**
-   * The design for the in-game mod (gtnh-blueprint/2, Copy for game): the
+   * The design for the in-game mod (gtnh-blueprint-game/1, Copy for game): the
    * blueprint with each block row extended to [x, y, z, name, meta, kind]
    * (BlockKind), plus `itemIds`, which names every numeric item id the tile
    * text holds (AE2 cable bus parts, Logistics Pipes) so the mod can map
@@ -479,10 +479,10 @@ export class Grid {
       }
     }
     const { format: _, name: nm, size, blocks: __, ...rest } = bp;
-    return { format: "gtnh-blueprint/2" as const, name: nm, size, data: GAME_DATA, blocks, ...rest, itemIds };
+    return { format: "gtnh-blueprint-game/1" as const, name: nm, size, data: GAME_DATA, blocks, ...rest, itemIds };
   }
 
-  /** Copy for game: "GTNHBP2:" + base64 of the gzipped gtnh-blueprint/2 JSON (toGameDesign). */
+  /** Copy for game: "GTNHBPG1:" + base64 of the gzipped gtnh-blueprint-game/1 JSON (toGameDesign). */
   async toGameCode(name: string): Promise<string> {
     const json = new TextEncoder().encode(JSON.stringify(this.toGameDesign(name)));
     const stream = new Blob([json as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"));
