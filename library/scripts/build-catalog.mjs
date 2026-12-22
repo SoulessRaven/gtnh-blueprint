@@ -83,6 +83,14 @@ const SKIP_NAMES = new Set([
   "TwilightForest:tile.TFTrophyPedestal", "TwilightForest:tile.Slider",
   "TwistSpaceTechnology:MetaBlock01", "sciencenotleisure:player_leash",
 ]);
+// Light the dump can't see: blocks that give light only in a world (their
+// getLightValue(world, x, y, z) override). Lapis Caelestis (Extra Utilities
+// BlockGreenScreen) gives floor((r + g + b) / 3 * 15) of its colour, read from
+// extrautilities-1.2.12 with javap; the user confirmed in game that it lights.
+const WORLD_LIGHT = {
+  "ExtraUtilities:greenscreen": [15, 7, 10, 6, 10, 5, 11, 7, 12, 10, 9, 5, 3, 2, 5, 0],
+};
+
 const MATERIAL_TAG = {
   rock: "stone", wood: "wood", iron: "metal", anvil: "metal", glass: "glass", ice: "ice",
   packedIce: "ice", ground: "earth", sand: "earth", clay: "earth", grass: "earth", cloth: "cloth",
@@ -499,7 +507,8 @@ for (const { v, shape, paths } of picked) {
   if (v.frame) tags.add("frame");
   const m = MATERIAL_TAG[v.material]; if (m) tags.add(m);
   for (const [re, t] of NAME_TAGS) if (re.test(v.display ?? "")) tags.add(t);
-  if (v.light > 0) tags.add("light-source");
+  const light = WORLD_LIGHT[v.name]?.[v.meta] ?? v.light;
+  if (light > 0) tags.add("light-source");
   const key = `${v.name}@${v.meta}`;
   catalog[key] = {
     name: v.name, meta: v.meta, display: plain(v.display ?? v.name), shape,
@@ -510,7 +519,7 @@ for (const { v, shape, paths } of picked) {
     // The block colour multiplier: leaves and grass, and blocks that share one
     // texture across colours (Lapis Caelestis, Botania unstable blocks...).
     tint: v.color && v.color.toLowerCase() !== "#ffffff" ? v.color : undefined,
-    light: v.light || undefined,
+    light: light || undefined,
     tags: [...tags],
     ...stageOf(key),
     color: "#" + side.map(c => Math.round(c).toString(16).padStart(2, "0")).join(""),

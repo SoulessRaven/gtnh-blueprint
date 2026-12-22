@@ -30,6 +30,7 @@ export interface CatalogBlock {
   upperFaces?: number[];
   alpha: "opaque" | "cutout" | "blend";
   tint?: string;
+  /** Light level 1-15 it gives off; missing means none. Lapis Caelestis included (its light follows its colour). */
   light?: number;
   tags: string[];
   /** Average side colour, for swatches. */

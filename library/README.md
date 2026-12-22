@@ -128,7 +128,12 @@ Wood (meta 0 oak, 1 spruce, 2 birch, 3 jungle, 4 acacia, 5 dark oak):
 Glass and light: `minecraft:glass@0`, `minecraft:glass_pane@0`,
 `minecraft:stained_glass@0..15`, `minecraft:stained_glass_pane@0..15`;
 `minecraft:glowstone@0`, `minecraft:redstone_lamp@0`, `chisel:lantern@0..`,
-`minecraft:torch@0` (via `<Torch>`).
+`minecraft:torch@0` (via `<Torch>`). Lapis Caelestis
+(`ExtraUtilities:greenscreen@0..15`) is a real light source, checked in game:
+its light follows its colour, white 15, light gray 12, pink 11, magenta,
+yellow and cyan 10, purple 9, orange and gray 7, light blue 6, lime, blue and
+red 5, brown 3, green 2, black 0. A block's `light` in the catalog
+(`lookup(ref).light`) is its light level, 0 when missing.
 
 Colour and fabric: `minecraft:hardened_clay@0`,
 `minecraft:stained_hardened_clay@0..15`, `minecraft:wool@0..15`,
