@@ -1,7 +1,7 @@
 export { Structure, BlockIcon, type StructureProps } from "./Structure";
 export {
-  Block, Fill, Air, Hollow, Stairs, Slab, Pillar, Door, Torch, Strip, Corner, ArchShape, Gradient, GradientStrip,
-  type BlockRef, type Edge, type CornerName, type StripProps, type CornerProps, type BlockProps, type FillProps, type HollowProps, type StairsProps,
+  Block, Fill, Air, Hollow, Stairs, Slab, Pillar, Door, Torch, Strip, Corner, Little, ArchShape, Gradient, GradientStrip,
+  type BlockRef, type Edge, type CornerName, type StripProps, type CornerProps, type LittleProps, type LittleSide, type BlockProps, type FillProps, type HollowProps, type StairsProps,
   type SlabProps, type ArchShapeProps, type ShapeKey, type GradientProps, type GradientStripProps, type GradientMode, type PillarProps, type DoorProps, type TorchProps,
 } from "./components";
 export { Palette, type PaletteProps } from "./Palette";

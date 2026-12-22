@@ -2,7 +2,7 @@
 // <Structure> and renders nothing itself. Later components overwrite earlier
 // ones, so a <Fill> followed by <Air> carves a hole, and a <Window> placed
 // after a wall replaces the wall blocks it covers.
-import { BlockIcon, usePlace, usePlacePart, usePlaceShape, useReportProblem } from "./Structure";
+import { BlockIcon, usePlace, usePlacePart, usePlaceLittle, usePlaceShape, useReportProblem } from "./Structure";
 import { gradientBlocks, type GradientPool } from "./gradient";
 // @ts-ignore - plain JS shared with the Node tools
 import { gradientSlot } from "./core/gradient.js";
@@ -10,6 +10,8 @@ import { lookup } from "./catalog";
 import type { Facing, Vec3 } from "./model";
 // @ts-ignore - plain JS shared with the Node tools
 import { edgeSlot, cornerSlot } from "./core/microblocks.js";
+// @ts-ignore - plain JS shared with the Node tools
+import { shapeBox, splitBox, roundedBoxes } from "./core/littletiles.js";
 
 /** A block reference: "registry:name@meta", e.g. "minecraft:stonebrick@0" or "chisel:marble@3". */
 export type BlockRef = string;
@@ -206,6 +208,67 @@ export function Corner({ block, at, to = at, corner, size = 1 }: CornerProps) {
   let slot: number;
   try { slot = cornerSlot(corner); } catch (e) { p.problem(`Corner: ${(e as Error).message}`); return null; }
   for (const q of range(at, to)) p.place(q, block, "corner", slot, size);
+  return null;
+}
+
+/** A side of a block space, for <Little> slabs and panels. */
+export type LittleSide = "north" | "south" | "east" | "west" | "top" | "bottom";
+
+export interface LittleProps {
+  block: BlockRef;
+  /** The block space the piece is measured from (its low north-west corner). */
+  at: Vec3;
+  /** End of a run (inclusive): the same piece in every block space of the box. */
+  to?: Vec3;
+  /**
+   * [x0, y0, z0, x1, y1, z1] in sixteenths of a block from `at`'s low north-west
+   * corner. 0..16 stays inside the space; beyond that the piece carries on into
+   * the neighbouring spaces and is split between them, e.g. [8, 0, 0, 24, 8, 16]
+   * is a half-height slab straddling two spaces along x.
+   */
+  box?: [number, number, number, number, number, number];
+  /**
+   * Instead of `box`: cube (whole space), slab (half), panel (thin plate), post,
+   * or rounded (a whole space with `edge` rounded to a quarter circle of `radius`).
+   */
+  shape?: "cube" | "slab" | "panel" | "post" | "rounded";
+  /** Rounded: the edge to round, named by its two sides like <Strip>'s, e.g. "top-north". */
+  edge?: Edge;
+  /** Rounded: radius in sixteenths, 1..16. Default 8. */
+  radius?: number;
+  /** Slab and panel: the side it lies against. Default bottom. */
+  side?: LittleSide;
+  /** Sixteenths: slab 8, panel 2, post 4 (even) by default. */
+  thickness?: number;
+  /** Post: the axis it runs along. Default y. */
+  axis?: "x" | "y" | "z";
+}
+
+/**
+ * LittleTiles pieces: boxes cut from a full block on a 16 x 16 x 16 grid,
+ * several in one block space. Pieces in a space must not overlap. A piece
+ * replaces a full block or microblocks in its space.
+ */
+export function Little({ block, at, to = at, box, shape, side, thickness, axis, edge, radius = 8 }: LittleProps) {
+  const p = usePlaceLittle();
+  let boxes: number[][];
+  try {
+    if (box && shape) throw new Error("give box or shape, not both");
+    if (box) {
+      if (box.length !== 6 || !box.every(Number.isInteger)) throw new Error(`box [${box}] must be six whole numbers (sixteenths)`);
+      if (box[0] >= box[3] || box[1] >= box[4] || box[2] >= box[5]) throw new Error(`box [${box}] is empty: each low value must be below its high value`);
+      boxes = [box];
+    } else if (shape === "rounded") {
+      if (!edge) throw new Error(`shape="rounded" needs an edge, e.g. "top-north"`);
+      boxes = roundedBoxes(edge, radius);
+    } else {
+      if (thickness !== undefined && (!Number.isInteger(thickness) || thickness < 1 || thickness > 16)) throw new Error(`thickness ${thickness} must be 1..16`);
+      boxes = [shapeBox(shape ?? "cube", { side, thickness, axis })];
+    }
+  } catch (e) { p.problem(`Little: ${(e as Error).message}`); return null; }
+  const pieces = boxes.flatMap(b => splitBox(b)) as [Vec3, [number, number, number, number, number, number]][];
+  for (const q of range(at, to))
+    for (const [d, piece] of pieces) p.place([q[0] + d[0], q[1] + d[1], q[2] + d[2]], block, piece);
   return null;
 }
 

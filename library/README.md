@@ -44,6 +44,7 @@ import { Structure, Fill, Hollow, Pillar, Stairs, Slab, Block, Door, Torch } fro
 | `<Torch at on?>` | Torch on the "floor" or on a wall ("north" = wall is north of the torch). |
 | `<Strip block at to? edge size?>` | Forge Multipart strips along one edge of each block space (see Microblocks). |
 | `<Corner block at to? corner size?>` | Forge Multipart corner pieces (nooks). |
+| `<Little block at to? box? shape? side? thickness? axis? edge? radius?>` | LittleTiles pieces on a 16 grid: free boxes, slabs, panels, posts, rounded edges (see LittleTiles). |
 | `<ArchShape shape block at to? facing? upsideDown? secondary? offsetX?>` | ArchitectureCraft shapes (roofs, cornices, columns, arches, windows, banisters...); see `.design-sync/docs/ArchShape.md`. |
 | `<Gradient blocks from to axis? steps? mode? randomness? scale? octaves? seed? hollow?>` | A box or shell filled with a colour gradient between waypoint blocks; see `.design-sync/docs/Gradient.md`. |
 | `<GradientStrip blocks steps?>` | Shows the blocks a gradient steps through. |
@@ -169,6 +170,41 @@ material list counts them ("… strip"); place them by hand along the hologram.
 Material names: Lapis Caelestis is checked against Extra Utilities; other
 blocks use Forge Multipart's default naming (registry name, `_meta` suffix),
 which is right for vanilla and config-registered blocks but unchecked per mod.
+
+## LittleTiles
+
+`<Little>` places LittleTiles pieces: boxes cut from a full block on a
+16 × 16 × 16 grid, any number in one block space, for rounded edging, motifs
+and fine decoration. `block` is the material (any full block). A piece
+replaces a full block or microblocks in its space; pieces in one space must
+not overlap (a warning names both).
+
+- `box={[x0, y0, z0, x1, y1, z1]}`, in sixteenths from `at`'s low north-west
+  corner. Past 16 (or below 0) the piece carries on into the neighbouring
+  spaces and is split between them: `[8, 0, 0, 24, 8, 16]` is a half-height
+  slab straddling two spaces along x.
+- Or `shape`: `"cube"`, `"slab"` (`side`, default bottom; `thickness` 8),
+  `"panel"` (`side`; `thickness` 2), `"post"` (`axis`, default y; `thickness`
+  4, even), or `"rounded"`: a whole space with one `edge` (two sides, as for
+  `<Strip>`) rounded to a quarter circle of `radius` sixteenths (default 8).
+- `to` repeats the piece in every space of the box `at`..`to`.
+
+**Rounded coping on a wall top, with a thin trim line:**
+
+```tsx
+<Fill block="minecraft:stonebrick@0" from={[0, 0, 0]} to={[6, 2, 0]} />
+<Little block="minecraft:stonebrick@0" at={[0, 3, 0]} to={[6, 3, 0]} shape="rounded" edge="top-south" radius={6} />
+<Little block="minecraft:quartz_block@0" at={[0, 2, 1]} to={[6, 2, 1]} box={[0, 13, 0, 16, 14, 1]} />
+```
+
+The material list counts each material by volume ("Stone Bricks
+(LittleTiles)": whole blocks, the exact volume on hover). The export writes
+LittleTiles' own tile entity (`littletiles:BlockLittleTiles`), checked tile
+for tile against a build saved by Schematica in GTNH 2.9.2
+(`test/fixtures/littletiles-sample.schematic`, `npm test`). Coloured pieces
+aren't supported yet.
+
+In game, Schematica's hologram can't draw LittleTiles blocks: it shows each one as an empty outlined cube (checked in GTNH 2.9.2), and its printer can't place them. Build them by hand from the Structure's 3D view, or with the Blueprint In Game mod's Projector once it draws them.
 
 ## Multiblocks
 

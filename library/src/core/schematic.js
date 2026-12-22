@@ -150,9 +150,12 @@ export class Structure {
     for (const [name, id] of Object.entries(s.SchematicaMapping ?? s.BlockMapping ?? {})) byFileId.set(id.value, name);
     const blocks = s.Blocks.value, data = s.Data.value, addData = s.AddData?.value;
     const add = s.AddBlocks?.value;
+    // Schematica also writes "Add", a whole byte per block, for ids past 4095 (GTNH has many).
+    const addFull = s.Add?.value?.length === blocks.length ? s.Add.value : null;
     for (let i = 0; i < blocks.length; i++) {
       let id = blocks[i] & 0xff;
-      if (add && add.length === blocks.length) id |= (add[i] & 0xff) << 8;
+      if (addFull) id |= (addFull[i] & 0xff) << 8;
+      else if (add && add.length === blocks.length) id |= (add[i] & 0xff) << 8;
       else if (add && add.length) id |= ((add[i >> 1] >> ((i & 1) ? 0 : 4)) & 0xf) << 8;
       if (id === 0) continue;
       const name = byFileId.get(id) ?? `#${id}`;

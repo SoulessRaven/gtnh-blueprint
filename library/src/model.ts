@@ -7,6 +7,8 @@ import { Structure as SchematicWriter } from "./core/schematic.js";
 // @ts-ignore - plain JS shared with the Node tools
 import { part as savedPart } from "./core/microblocks.js";
 // @ts-ignore - plain JS shared with the Node tools
+import { littleTile, boxesOverlap, boxVolume, LITTLE_BLOCK, LITTLE_GRID } from "./core/littletiles.js";
+// @ts-ignore - plain JS shared with the Node tools
 import { shapeTile, SHAPE_BLOCK, SHAPE_BLOCK_GLOW } from "./core/architecture-nbt.js";
 // @ts-ignore - plain JS shared with the Node tools
 import { shapeById, shapeByKey, orientShape } from "./core/architecture.js";
@@ -105,7 +107,16 @@ export interface Bulk {
   reserve?: [Vec3, number][];
 }
 
-export type Op = { at: Vec3; cell: Cell } | { at: Vec3; part: Part } | { bulk: Bulk };
+/** A LittleTiles piece: a box cut from a full block, on a 16 x 16 x 16 grid inside one block space. */
+export interface Little {
+  /** [x0, y0, z0, x1, y1, z1] in sixteenths of a block, 0..16. */
+  box: [number, number, number, number, number, number];
+  /** Catalog key of the material block. */
+  key: string;
+  block?: CatalogBlock;
+}
+
+export type Op = { at: Vec3; cell: Cell } | { at: Vec3; part: Part } | { at: Vec3; little: Little } | { bulk: Bulk };
 
 const PART_NAME: Record<Part["kind"], Record<number, string>> = {
   edge: { 1: "strip", 2: "post", 4: "pillar" },
@@ -120,6 +131,15 @@ export function partFor(ref: string, kind: Part["kind"], slot: number, size: num
   if (!block) return { part: { kind, slot, size, key }, problem: `unknown block "${ref}"` };
   const problem = block.shape === "cube" ? undefined : `${ref} is a ${block.shape}; microblocks are cut from full blocks`;
   return { part: { kind, slot, size, key, block }, problem };
+}
+
+/** A LittleTiles piece of `ref`; like microblocks, cut from full blocks only. */
+export function littleFor(ref: string, box: Little["box"]): { little: Little; problem?: string } {
+  const key = blockKey(ref);
+  const block = lookup(key);
+  if (!block) return { little: { box, key }, problem: `unknown block "${ref}"` };
+  const problem = block.shape === "cube" ? undefined : `${ref} is a ${block.shape}; LittleTiles pieces are cut from full blocks`;
+  return { little: { box, key, block }, problem };
 }
 
 export interface Problem {
@@ -185,6 +205,9 @@ export interface Material {
   display: string;
   count: number;
   microblock?: boolean;
+  /** LittleTiles material: `count` is whole blocks, `littleVolume` the pieces' volume in blocks. */
+  little?: boolean;
+  littleVolume?: number;
   /** An ArchitectureCraft shape (cut at the sawbench). */
   shape?: boolean;
   /** For shapes: where on the sawbench and what to put in, e.g. "sawbench (Roofing page, slot 1): 3 × Oak Wood Planks → 6". */
@@ -260,6 +283,7 @@ export class Grid {
   readonly size: Vec3;
   private cells = new Map<number, Cell>();
   private parts = new Map<number, Part[]>();
+  private littles = new Map<number, Little[]>();
   /** Kinds given by the placing component (Bulk.kind); cells not listed are building. */
   private kinds = new Map<number, BlockKind>();
   problems: Problem[] = [];
@@ -283,6 +307,7 @@ export class Grid {
     }
     const i = this.idx(at);
     this.parts.delete(i);
+    this.littles.delete(i);
     // An AE2 part placed on a cable (or a cable through parts): one cable bus holding both.
     const old = this.cells.get(i);
     if (old?.me && cell.me) cell = meCell(meMerge(old.me, cell.me));
@@ -314,9 +339,50 @@ export class Grid {
     const i = this.idx(at);
     this.cells.delete(i);
     this.kinds.delete(i);
+    this.littles.delete(i);
     const list = (this.parts.get(i) ?? []).filter(p => !(p.kind === part.kind && p.slot === part.slot));
     list.push(part);
     this.parts.set(i, list);
+  }
+
+  /**
+   * Add a LittleTiles piece; it replaces a full block or microblocks there. A piece
+   * overlapping one already in the space is a problem, and the later one is left out.
+   */
+  addLittle(at: Vec3, little: Little) {
+    const name = `${little.key} LittleTiles piece [${little.box}]`;
+    if (!this.inBounds(at)) {
+      this.problems.push({ message: `${name} at [${at}] is outside the ${this.size.join("x")} structure` });
+      return;
+    }
+    const i = this.idx(at);
+    this.cells.delete(i);
+    this.kinds.delete(i);
+    this.parts.delete(i);
+    const list = this.littles.get(i) ?? [];
+    const hit = list.find(l => boxesOverlap(l.box, little.box));
+    if (hit) {
+      this.problems.push({ message: `${name} at [${at}] overlaps ${hit.key} [${hit.box}]; left out` });
+      return;
+    }
+    list.push(little);
+    this.littles.set(i, list);
+  }
+
+  littlesAt(at: Vec3): Little[] {
+    return this.inBounds(at) ? this.littles.get(this.idx(at)) ?? [] : [];
+  }
+
+  /** Every block space holding LittleTiles pieces. */
+  *littleEntries(): Generator<[Vec3, Little[]]> {
+    for (const [i, list] of this.littles) yield [this.pos(i), list];
+  }
+
+  /** LittleTiles pieces placed. */
+  get littleCount() {
+    let n = 0;
+    for (const list of this.littles.values()) n += list.length;
+    return n;
   }
 
   partsAt(at: Vec3): Part[] {
@@ -404,6 +470,20 @@ export class Grid {
       e.count++;
       counts.set(key, e);
     }
+    // LittleTiles: each material by volume, rounded up to whole blocks for the whole build.
+    const volumes = new Map<string, { little: Little; cells: number }>();
+    for (const list of this.littles.values()) for (const l of list) {
+      const v = volumes.get(l.key) ?? { little: l, cells: 0 };
+      v.cells += boxVolume(l.box);
+      volumes.set(l.key, v);
+    }
+    for (const [key, { little, cells }] of volumes) {
+      const volume = cells / LITTLE_GRID ** 3;
+      counts.set(`${key} littletiles`, {
+        key: `${key} littletiles`, icon: key, display: `${little.block?.display ?? key} (LittleTiles)`,
+        count: Math.ceil(volume), little: true, littleVolume: volume,
+      });
+    }
     return [...counts.values()].sort((a, b) => b.count - a.count);
   }
 
@@ -424,6 +504,7 @@ export class Grid {
       w.set(x, y, z, { name, meta: c.meta });
     }
     for (const [[x, y, z], list] of this.partEntries()) w.setParts(x, y, z, list.map(savedPartOf));
+    for (const [[x, y, z], list] of this.littleEntries()) w.setTile(x, y, z, { name: LITTLE_BLOCK, meta: 0 }, littleTile(list.map(savedLittleOf)));
     const raw: Uint8Array = w.toNBT({ worldedit });
     const stream = new Blob([raw as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -433,7 +514,9 @@ export class Grid {
    * Compact JSON blueprint: [x, y, z, registry name, meta] per block,
    * [x, y, z, tile entity NBT text] per multiblock block that has one, and
    * [x, y, z, [[part id, material, shape], ...]] per microblock space, and
-   * [x, y, z, tile entity] per ArchitectureCraft shape (plain values).
+   * [x, y, z, tile entity] per ArchitectureCraft shape (plain values), and
+   * [x, y, z, [[material, meta, x0, y0, z0, x1, y1, z1], ...]] per LittleTiles
+   * block space (boxes in sixteenths).
    */
   toBlueprint(name: string) {
     const blocks: [number, number, number, string, number][] = [];
@@ -452,7 +535,10 @@ export class Grid {
     const parts: [number, number, number, [string, string, number][]][] = [];
     for (const [[x, y, z], list] of this.partEntries())
       parts.push([x, y, z, list.map(savedPartOf).map((p: { id: string; material: string; shape: number }) => [p.id, p.material, p.shape])]);
-    return { format: "gtnh-blueprint/1", name, size: this.size, blocks, ...(parts.length ? { parts } : {}), ...(shapes.length ? { shapes } : {}), ...(tiles.length ? { tiles } : {}) };
+    const littles: [number, number, number, [string, number, ...number[]][]][] = [];
+    for (const [[x, y, z], list] of this.littleEntries())
+      littles.push([x, y, z, list.map(savedLittleOf).map(l => [l.name, l.meta, ...l.box] as [string, number, ...number[]])]);
+    return { format: "gtnh-blueprint/1", name, size: this.size, blocks, ...(parts.length ? { parts } : {}), ...(littles.length ? { littles } : {}), ...(shapes.length ? { shapes } : {}), ...(tiles.length ? { tiles } : {}) };
   }
 
   /**
@@ -512,12 +598,17 @@ function savedPartOf(p: Part) {
   return savedPart(p.kind, p.slot, p.size, name, meta);
 }
 
+function savedLittleOf(l: Little) {
+  return { ...nameMeta(l.key, l.block), box: l.box };
+}
+
 export function buildGrid(size: Vec3, ops: Op[]): Grid {
   const g = new Grid(size);
   const bulks: Bulk[] = [];
   for (const op of ops) {
     if ("bulk" in op) { for (const [at, cell] of op.bulk.cells) g.set(at, cell, op.bulk.kind); bulks.push(op.bulk); }
     else if ("part" in op) g.addPart(op.at, op.part);
+    else if ("little" in op) g.addLittle(op.at, op.little);
     else g.set(op.at, op.cell);
   }
   for (const message of checkWallsharing(g, bulks)) g.problems.push({ message });

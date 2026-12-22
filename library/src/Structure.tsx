@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildGrid, cellsFor, partFor, shapeCellFor, type Bulk, type ShapeOptions, type Grid, type Op, type Part, type PlaceOptions, type Vec3 } from "./model";
+import { buildGrid, cellsFor, partFor, littleFor, type Little, shapeCellFor, type Bulk, type ShapeOptions, type Grid, type Op, type Part, type PlaceOptions, type Vec3 } from "./model";
 import { Viewer } from "./Viewer";
 import { ATLAS, lookup } from "./catalog";
 import { machineBlock } from "./multiblocks";
@@ -88,7 +88,23 @@ export function usePlacePart() {
   };
 }
 
-const opSig = (o: Op) => "bulk" in o ? `bulk:${o.bulk.sig}` : "part" in o
+/** Used by <Little>: records LittleTiles pieces during render. */
+export function usePlaceLittle() {
+  const c = useContext(StructureContext);
+  if (!c) throw new Error("Block components must be inside a <Structure>");
+  return {
+    place(at: Vec3, ref: string, box: Little["box"]) {
+      const { little, problem } = littleFor(ref, box);
+      if (problem) c.problems.push(problem);
+      c.ops.push({ at, little });
+    },
+    problem(message: string) {
+      c.problems.push(message);
+    },
+  };
+}
+
+const opSig = (o: Op) => "bulk" in o ? `bulk:${o.bulk.sig}` : "little" in o ? `${o.at}:l${o.little.box}:${o.little.key}` : "part" in o
   ? `${o.at}:p${o.part.kind}${o.part.slot}/${o.part.size}:${o.part.key}`
   : `${o.at}:${o.cell.key}:${o.cell.meta}:${o.cell.doorHalf ?? ""}:${o.cell.on ?? ""}${o.cell.shape ? ":" + JSON.stringify({ ...o.cell.shape, secondary: undefined }) : ""}`;
 
@@ -246,6 +262,7 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
         <span style={css.dim}>
           {size[0]} × {size[1]} × {size[2]} (W × H × L) · {grid?.count ?? 0} blocks
           {grid?.partCount ? ` · ${grid.partCount} microblocks` : ""}
+          {grid?.littleCount ? ` · ${grid.littleCount} LittleTiles pieces` : ""}
         </span>
       </div>
       <StructureContext.Provider value={collector.current}>{children}</StructureContext.Provider>
@@ -288,7 +305,7 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
             <div key={m.key} style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <BlockIcon block={m.icon} />
               <span style={{ minWidth: 34, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{m.count}</span>
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={m.shape ? `${m.key} (${m.sawbench ?? "cut at the ArchitectureCraft sawbench"})` : m.microblock ? `${m.key} (Forge Multipart microblock)` : m.key}>{m.display}</span>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={m.shape ? `${m.key} (${m.sawbench ?? "cut at the ArchitectureCraft sawbench"})` : m.microblock ? `${m.key} (Forge Multipart microblock)` : m.little ? `${m.key.replace(/ littletiles$/, "")}: LittleTiles pieces totalling ${+(m.littleVolume ?? 0).toFixed(3)} blocks, so ${m.count} whole block${m.count === 1 ? "" : "s"}` : m.key}>{m.display}</span>
             </div>
           ))}
         </div>

@@ -27,6 +27,8 @@ From the original:
   torches. Direction metadata is handled for you.
 - **Forge Multipart microblocks:** `<Strip>` (strips, posts and pillars) and
   `<Corner>` (nooks, corners and notches).
+- **LittleTiles:** `<Little>` places pieces on a 16 grid: free boxes, slabs,
+  panels, posts and rounded edges, for motifs and fine decoration.
 - **All 106 ArchitectureCraft shapes:** `<ArchShape>` covers roof tiles,
   ridges, valleys, slopes, cornices, columns, capitals, arches, windows with
   glass, banisters and balustrades, drawn the way the mod draws them.

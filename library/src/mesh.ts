@@ -289,5 +289,14 @@ export function buildMeshes(grid: Grid, maxY = Infinity) {
       box(p.block.alpha === "blend" ? blend : solid, at, b, p.block.faces, tintRGB(p.block.tint));
     }
   }
+  // LittleTiles: each piece is a textured box, in sixteenths of its block space.
+  for (const [at, list] of grid.littleEntries()) {
+    if (at[1] > maxY) continue;
+    for (const l of list) {
+      const b = l.box.map(v => v / 16) as Box;
+      if (!l.block) { box(missing, at, b, [0, 0, 0, 0, 0, 0].map(() => MISSING_TILE), [1, 0, 1]); continue; }
+      box(l.block.alpha === "blend" ? blend : solid, at, b, l.block.faces, tintRGB(l.block.tint));
+    }
+  }
   return { solid: solid.geometry(), blend: blend.geometry(), missing: missing.geometry() };
 }
