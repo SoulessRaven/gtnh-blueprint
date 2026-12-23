@@ -487,9 +487,9 @@ Fuzzy variant and fuzzy upgrades. It's expensive.
 - Basic pipes join everything into one network; Unrouted Transport for long
   runs.
 - LP's blocks are `<Machine>`s:
-  - Logistics Power Junction (LV);
-  - Logistics Security Station, Logistics Crafting Table, Logistics Fuzzy
-    Crafting Table, Logistics Statistics Table, Logistics RF Power Provider (MV);
+  - Logistics Power Junction, Logistics Security Station (LV);
+  - Logistics Crafting Table, Logistics Fuzzy Crafting Table, Logistics
+    Statistics Table, Logistics RF Power Provider (MV);
   - Soldering Station (LV).
 
   The Logistics EU Power Provider has no recipe in this pack.

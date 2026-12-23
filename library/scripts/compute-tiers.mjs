@@ -18,24 +18,46 @@
 //  - each ingredient's stage (the cheapest choice in a slot);
 //  - the machine: a crafting table or furnace is Stone; a GregTech recipe
 //    needs a machine that runs its recipe map at its EU/t, and is at least
-//    Steam: a steam machine (up to 32 EU/t: MTEBasicMachineBronze looks
-//    recipes up at LV voltage) at max(machine stage, Steam), an electric basic
-//    machine of voltage tier t (EU/t up to V[t]) at max(machine stage, stage
-//    of t), a multiblock at max(controller stage, the lowest tier whose two
-//    2 A hatches (4 x V[t]) cover the EU/t; Steam when it uses no EU);
+//    Steam: a single steam machine (up to 32 EU/t: MTEBasicMachineBronze looks
+//    recipes up at LV voltage) at max(machine stage, Steam), a steam multiblock
+//    (up to V[tierRecipes], its own limit) at max(machine stage, Steam), an
+//    electric basic machine of voltage tier t (EU/t up to V[t] x the recipe
+//    map's amperage, see AMPERAGE) at max(machine stage, stage of t), a
+//    multiblock at max(machine stage, the lowest tier whose two 2 A hatches
+//    (4 x V[t]) cover the EU/t; Steam when it uses no EU);
+//  - a machine's stage is its item's; a multiblock's is the highest of its
+//    controller and the blocks of its structure (multiblocks/, the dump of
+//    /blueprintmultiblocks), in the variant that is cheapest to build. Hatches
+//    are not counted: the EU/t rule covers the energy hatches;
 //  - for the blast furnace, the coils its heat needs (approximate bands);
-//  - the assembly line and the AE2 Inscriber: their own block's stage.
+//  - the assembly line, the AE2 Inscriber and Avaritia's Xtreme Crafting table:
+//    their own block's stage.
+// tierRecipes (machines.json) is MTESteamMultiBlockBase.getTierRecipes() of the
+// unbuilt machine. Many steam multiblocks take their limit from the casings they
+// are built with (a Large Steam Crusher: bronze MV, steel HV), and the unbuilt
+// value is the lowest casing's (checked on built machines, 2026-12-18), so the
+// rule uses the lowest casing's limit: what a player can build first. Two
+// machines' getTierRecipes() is not their limit: see STEAM_LIMITS.
 // Things found in the world are Stone (see FOUND below): every ore counts,
 // which is optimistic for ores found only on other planets (no rockets yet).
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeVariant } from "../src/core/multiblock-codec.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = (process.argv[2]?.startsWith("--") ? undefined : process.argv[2]) ?? join(here, "../../data/recipes-2.9.2");
 const STAGES = ["Stone", "Steam", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "UXV", "MAX"];
 // V[t]: the most EU/t of voltage tier t (0 ULV, 1 LV ... 14 MAX). Voltage tier t is stage t + 1.
 const V = [8, 32, 128, 512, 2048, 8192, 32768, 131072, 524288, 2097152, 8388608, 33554432, 134217728, 536870912, 2147483647];
+// Recipe maps whose basic machines take more than 1 A (RecipeMap.getAmperage(); every other map with real recipes is 1).
+const AMPERAGE = { "gt.recipe.thermalcentrifuge": 2, "gt.recipe.massfab": 8 };
+// Steam multiblocks whose getTierRecipes() is not their real limit (read in GT Not Leisure's code, and both say so in
+// their tooltips): class -> voltage tier for every map, or per map.
+//  - The Large Steam Mixer's is its casing tier, still 0 when unbuilt; built with bronze casings it is 1 (LV).
+//  - The Steam Manufacturer's is 14 (no limit), which holds for its own recipes, but it refuses assembler recipes
+//    above MV. (With an HV Assembler in the controller it takes HV ones, which that assembler runs by itself.)
+const STEAM_LIMITS = { LargeSteamMixer: 1, SteamManufacturer: { "gt.recipe.assembler": 2 } };
 const INF = 99;
 const STONE = 0, STEAM = 1;
 /** The stage of voltage tier t (1 LV ... 14 MAX); 0 (no EU: primitive or steam) is Steam. */
@@ -78,7 +100,8 @@ const COILS = [[1800, 1], [2700, 2], [3600, 3], [4500, 4], [5400, 5], [6300, 6],
 const heatStage = h => { for (const [max, t] of COILS) if (h <= max) return voltStage(t); return voltStage(14); };
 
 const STONE_MACHINES = new Set(["MTECokeOven"]);
-// Recipe map -> machines that run it: { item, kind: stone | steam | steammulti | basic | multi, tier }.
+// Recipe map -> machines that run it: { item, kind: stone | steam | steammulti | basic | multi, tier }; tier is the
+// voltage tier of the recipes it runs (a steam multiblock's tierRecipes, 1 for a single steam machine).
 const mapMachines = new Map();
 for (const m of machines) {
   const steam = m.chain.includes("MTEBasicMachineBronze") || m.chain.includes("MTESteamMultiBlockBase");
@@ -86,11 +109,19 @@ for (const m of machines) {
   // No tier (multiblocks, primitive machines such as the Bricked Blast Furnace): the recipe's voltage decides.
   // The brick Coke Oven is Stone Age in the quest book ("Getting (Char)coal"), unlike the Bricked Blast Furnace.
   const kind = STONE_MACHINES.has(m.chain[0]) ? "stone" : steam ? (multi ? "steammulti" : "steam") : multi || m.tier === undefined ? "multi" : "basic";
+  if (kind === "steammulti" && m.tierRecipes === undefined) throw new Error(`${m.item}: no tierRecipes in machines.json; dump again with the current helper mod`);
+  const limit = STEAM_LIMITS[m.chain[0]];
+  const tierOf = map => kind === "steammulti" ? (typeof limit === "number" ? limit : limit?.[map] ?? m.tierRecipes) : kind === "steam" ? 1 : m.tier ?? 1;
   for (const map of m.maps) {
     if (!mapMachines.has(map)) mapMachines.set(map, []);
-    mapMachines.get(map).push({ item: id(m.item), kind, tier: m.tier ?? 1 });
+    mapMachines.get(map).push({ item: id(m.item), kind, tier: tierOf(map) });
   }
 }
+
+// Twist Space Technology's "Extreme Craft Recipe Transcript" map holds the recipes of Avaritia's Xtreme Crafting table
+// (9x9, by hand), which the dump has nowhere else. machines.json names only TST's late crafting machine for it; the table
+// itself makes them as soon as it can be made (kind "stone": its own stage, no EU).
+mapMachines.get("tst.recipe.VisualExtremeCraftRecipeMap.name")?.push({ item: id("Avaritia:Dire_Crafting@0"), kind: "stone", tier: 1 });
 
 // Thaumcraft wands: Thaumcraft's own WandRecipe (a rod and two caps at an arcane worktable; the
 // wand's NBT says which) is not in the dump, so any recipe needing a wand had no stage. Give every
@@ -108,12 +139,13 @@ const produced = new Set();
 for (const r of recipes) for (const o of r.out ?? []) produced.add(o[0]);
 // Found in the world (stage 0): vanilla items no recipe makes, ores, natural blocks and drops,
 // what world-harvesting machines (tree farm, mob crusher, fishing) give, and AE2's
-// meteorite presses and sky stone, and GregTech's Programmed Circuit (a setting, not used up;
+// meteorite presses and sky stone, Ancient Debris (scattered in the Nether like small ores, says the
+// quest book; without it the fusion reactor waits for its own products), and GregTech's Programmed Circuit (a setting, not used up;
 // it is crafted from basic parts). Anything else no recipe makes (loot, creative or debug
 // items) stays unknown, so it cannot make something else look cheap.
 const HARVEST = /treefarm|TreeGrowth|entity_crusher|fishing/i; // not the meteor tower: it drops metal blocks
 const NATURAL = /(^|[^a-z])(ore|ores|log|logs|wood|sapling|leaves|leaf|flower|seed|seeds|crop|berry|berries|mushroom|plant|sand|gravel|dirt|grass|clay|feather|bone|slime|egg|hide|pelt|string|honey|comb|pollen|vine|cactus|reed|kelp|meat|fish)([^a-z]|$)/i;
-const FOUND = new Set(["appliedenergistics2:item.ItemMultiMaterial@13", "appliedenergistics2:item.ItemMultiMaterial@14", "appliedenergistics2:item.ItemMultiMaterial@15", "appliedenergistics2:item.ItemMultiMaterial@19", "appliedenergistics2:tile.BlockSkyStone@0", "appliedenergistics2:tile.BlockSkyChest@0"]);
+const FOUND = new Set(["appliedenergistics2:item.ItemMultiMaterial@13", "appliedenergistics2:item.ItemMultiMaterial@14", "appliedenergistics2:item.ItemMultiMaterial@15", "appliedenergistics2:item.ItemMultiMaterial@19", "appliedenergistics2:tile.BlockSkyStone@0", "appliedenergistics2:tile.BlockSkyChest@0", "etfuturum:ancient_debris@0"]);
 // The item name alone (not the mod: "GalacticraftCore" is no ore), split into lower-case words.
 const words = k => k.slice(k.indexOf(":") + 1).replace(/@.*/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 // Garden and farm crops (Pam's HarvestCraft, Natura, Biomes O' Plenty, Botania's flowers; not CropsNH,
@@ -158,6 +190,56 @@ for (const r of recipes) if (r.t === "gt" || r.t === "asl") r.in = (r.in ?? []).
 const altStage = a => { let best = INF; for (const i of alts[a]) { const s = itemStage(i); if (s < best) best = s; } return best; };
 const fluid = f => fluidProduced.has(f) ? (fluidStage.get(f) ?? INF) : STONE;
 
+// Multiblock structures: controller item -> one list of block items per different set of blocks a variant uses.
+// A block the recipe dump does not name stays its text key; the first solve below sorts those out.
+const structures = new Map();
+{
+  const mbDir = join(here, "../multiblocks");
+  // Only what can hold a recipe back: machines that run a map, NEI's workstations, the assembly line.
+  const runs = new Set([...[...mapMachines.values()].flat().map(m => m.item), ...[...neiTabs.values()].flat(), id("gregtech:gt.blockmachines@1170")]);
+  const blockId = k => indexOf.get(k) ?? k; // a name the dump does not have stays text
+  for (const f of readdirSync(mbDir)) {
+    const text = readFileSync(join(mbDir, f), "utf8");
+    const own = JSON.parse(text.match(/"key":("(?:[^"\\]|\\.)*")/)[1]).replace(/^gregtech:(\d+)$/, "gregtech:gt.blockmachines@$1");
+    const controller = indexOf.get(own);
+    if (controller === undefined || !runs.has(controller)) continue;
+    const m = JSON.parse(text);
+    if (!m.variants.length) continue;
+    // A machine block's metadata is not its id: that is in its tile data.
+    const cellItem = m.cells.map(([b, , t]) => {
+      const k = m.blocks[b];
+      if (b === 0) return undefined;
+      const mte = k.startsWith("gregtech:gt.blockmachines@") ? m.tiles[t]?.nbt?.match(/mID:(\d+)/)?.[1] : undefined;
+      const key = mte ? `gregtech:gt.blockmachines@${mte}` : k;
+      return key === own ? undefined : blockId(key);
+    });
+    const sets = new Map(), memo = new Map(), cellsOf = [];
+    m.variants.forEach((variant, v) => {
+      const seen = cellsOf[v] = new Uint8Array(m.cells.length);
+      if (variant.from !== undefined && !variant.ops && !variant.diff) { // another variant with cells swapped: no need to decode it
+        const to = new Map();
+        for (let i = 0; i < (variant.swap ?? []).length; i += 2) to.set(variant.swap[i], variant.swap[i + 1]);
+        cellsOf[variant.from].forEach((used, c) => { if (used) seen[to.get(c) ?? c] = 1; });
+      } else if (variant.grid) { for (let i = 0; i < variant.grid.length; i += 2) if (variant.grid[i]) seen[variant.grid[i + 1]] = 1; }
+      else for (const c of decodeVariant(m, v, memo).grid) seen[c] = 1;
+      const used = [...new Set(cellItem.filter((i, c) => seen[c] && i !== undefined))];
+      sets.set(used.map(String).sort().join(), used);
+    });
+    structures.set(controller, [...sets.values()]);
+  }
+}
+// Controller item -> the stage of the blocks of its cheapest variant; worked out at the start of each pass.
+const structureStage = new Map();
+function updateStructures() {
+  for (const [c, variants] of structures) {
+    let best = INF;
+    for (const v of variants) { let x = STONE; for (const b of v) if (stage[b] > x) x = stage[b]; if (x < best) best = x; }
+    structureStage.set(c, best);
+  }
+}
+/** The stage a machine can be had: its item's, and for a multiblock its structure's too. */
+const builtStage = i => Math.max(stage[i], structureStage.get(i) ?? STONE);
+
 const inscriber = id("appliedenergistics2:tile.BlockInscriber@0");
 const assemblyLine = id("gregtech:gt.blockmachines@1170");
 
@@ -168,23 +250,36 @@ function machineStage(r) {
   // found blocks, so the ingredients decide (research is not modelled).
   if (r.t === "thaum") return STONE;
   // Other mods: the cheapest of the machines or workstations NEI shows beside the tab; none = by hand.
-  if (r.t === "nei") { const c = neiTabs.get(r.map) ?? []; return c.length ? Math.min(...c.map(i => stage[i])) : STONE; }
+  if (r.t === "nei") { const c = neiTabs.get(r.map) ?? []; return c.length ? Math.min(...c.map(builtStage)) : STONE; }
   if (r.t === "gt" && HAND_CHISEL.test(r.map)) return STONE; // the hand chisel does the same
-  if (r.t === "asl") return Math.max(stage[assemblyLine], voltStage(voltTier(r.eut)), r.research !== undefined ? itemStage(r.research) : STONE);
-  const list = mapMachines.get(r.map);
+  if (r.t === "asl") return Math.max(builtStage(assemblyLine), voltStage(voltTier(r.eut)), r.research !== undefined ? itemStage(r.research) : STONE);
+  const best = mapStage(r.map, Math.abs(r.eut ?? 0));
+  return r.sv && /blastfurnace/i.test(r.map) ? Math.max(best, heatStage(r.sv)) : best;
+}
+
+// Stages only change between passes for this: a pass that uses a stale value is followed by another.
+const mapStages = new Map();
+/** The stage of the cheapest machine that runs a recipe map at an EU/t. */
+function mapStage(map, eut) {
+  const key = `${map}|${eut}`;
+  let s = mapStages.get(key);
+  if (s === undefined) mapStages.set(key, (s = cheapestMachine(map, eut)));
+  return s;
+}
+
+function cheapestMachine(map, eut) {
+  const list = mapMachines.get(map);
   if (!list) return INF; // a map no GregTech machine runs (ore processing info, fake recipes)
-  const eut = Math.abs(r.eut ?? 0), vt = voltTier(eut);
   let best = INF;
   for (const m of list) {
-    const s = stage[m.item];
+    const s = builtStage(m.item);
     let need;
     if (m.kind === "stone") need = s;
-    else if (m.kind === "steam" || m.kind === "steammulti") { if (eut > V[1]) continue; need = Math.max(s, STEAM); }
-    else if (m.kind === "basic") { if (V[m.tier] < eut) continue; need = Math.max(s, voltStage(Math.max(m.tier, 1))); }
+    else if (m.kind === "steam" || m.kind === "steammulti") { if (eut > V[m.tier]) continue; need = Math.max(s, STEAM); }
+    else if (m.kind === "basic") { if (V[m.tier] * (AMPERAGE[map] ?? 1) < eut) continue; need = Math.max(s, voltStage(Math.max(m.tier, 1))); }
     else need = Math.max(s, voltStage(multiTier(eut)));
     if (need < best) best = need;
   }
-  if (r.sv && /blastfurnace/i.test(r.map)) best = Math.max(best, heatStage(r.sv));
   return best;
 }
 
@@ -199,20 +294,40 @@ function recipeStage(r) {
 // Fake recipes are NEI pictures; the Industrial Chisel's are the hand chisel's conversions, which are real.
 const HAND_CHISEL = /industrialchisel/i;
 const usable = recipes.filter(r => !r.fake || HAND_CHISEL.test(r.map ?? ""));
-let changed = true, passes = 0;
-while (changed && passes < 60) {
-  changed = false; passes++;
-  for (const r of usable) {
-    const s = recipeStage(r);
-    if (s >= INF) continue;
-    const how = r.wand ? "wand (cheapest)" : r.t === "gt" ? r.map.replace(/^gt\.recipe\./, "") : r.t;
-    for (const [o, , chance] of r.out ?? []) {
-      if (chance !== undefined && chance < 2500) continue; // a rare byproduct is not a way to make it
-      if (s < stage[o]) { stage[o] = s; via[o] = how; rid[o] = r.rid; changed = true; }
+const MAX_PASSES = 200;
+/** Lowers stages until nothing moves; returns the number of passes. */
+function solve(withStructures) {
+  for (let passes = 1; passes <= MAX_PASSES; passes++) {
+    let changed = false;
+    mapStages.clear();
+    if (withStructures) updateStructures();
+    for (const r of usable) {
+      const s = recipeStage(r);
+      if (s >= INF) continue;
+      const how = r.wand ? "wand (cheapest)" : r.t === "gt" ? r.map.replace(/^gt\.recipe\./, "") : r.t;
+      for (const [o, , chance] of r.out ?? []) {
+        if (chance !== undefined && chance < 2500) continue; // a rare byproduct is not a way to make it
+        if (s < stage[o]) { stage[o] = s; via[o] = how; rid[o] = r.rid; changed = true; }
+      }
+      for (const [f] of r.fout ?? []) if (s < (fluidStage.get(f) ?? INF)) { fluidStage.set(f, s); changed = true; }
     }
-    for (const [f] of r.fout ?? []) if (s < (fluidStage.get(f) ?? INF)) { fluidStage.set(f, s); changed = true; }
+    if (!changed) { mapStages.clear(); return passes; }
   }
+  throw new Error(`stages still moving after ${MAX_PASSES} passes`);
 }
+// First without the structures, to learn which of their blocks no recipe reaches. Those say nothing about when the
+// machine can be built: a variant that uses one is left out if another variant does not, else the block is ignored.
+const found = { stage: stage.slice(), via: via.slice() };
+solve(false);
+const alone = stage.slice();
+for (const [c, variants] of structures) {
+  const known = b => typeof b === "number" && alone[b] < INF;
+  const whole = variants.filter(v => v.every(known));
+  structures.set(c, whole.length ? whole : variants.map(v => v.filter(known)));
+}
+stage.set(found.stage); rid.fill(-1); fluidStage.clear();
+found.via.forEach((v, i) => { via[i] = v; });
+const passes = solve(true);
 
 const out = {};
 let unreached = 0;

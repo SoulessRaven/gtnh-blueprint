@@ -381,12 +381,15 @@ battery buffers, tanks...) and every other mod's block with a tile entity.
   `node scripts/compute-tiers.mjs`, then `npm run catalog`. The rules are in
   the script's header: an item's stage is its cheapest recipe's, a recipe's
   is the highest of its ingredients and its machine (Stone: by hand, the
-  crafting table, furnace and brick Coke Oven; Steam: steam machines up to 32
-  EU/t and primitive multiblocks such as the Bricked Blast Furnace; electric
-  machines up to their voltage, multiblocks up to two 2 A hatches, blast
-  furnace coils by heat). Stone and Steam match the quest book's "Tier 0 -
+  crafting table, furnace and brick Coke Oven; Steam: single steam machines up
+  to 32 EU/t, steam multiblocks up to their own limit (`tierRecipes` in
+  `machines.json`, the lowest casing's) and primitive multiblocks such as the
+  Bricked Blast Furnace; electric machines up to their voltage times the recipe
+  map's amperage, multiblocks up to two 2 A hatches, blast furnace coils by
+  heat). A multiblock counts from the stage its controller and the blocks of
+  its cheapest structure (`multiblocks/`) can all be made. Stone and Steam match the quest book's "Tier 0 -
   Stone Age" and "Tier 0.5 - Steam". Found things (ores, logs, drops, AE2
-  presses) are Stone; recycling, melting down, loot, quest rewards and
+  presses, Ancient Debris) are Stone; recycling, melting down, loot, quest rewards and
   NEI information tabs do not count as a way to make something; recipes the
   dump does not cover leave `stage` out. `node scripts/compute-tiers.mjs
   --explain <item key>` lists every recipe for an item and what holds each

@@ -2611,7 +2611,7 @@
 "name": "Status Upgrade (II)",
 "mod": "StorageDrawers",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Shows each drawer's fill level."
 },
 {
@@ -2619,7 +2619,7 @@
 "name": "Void Upgrade",
 "mod": "StorageDrawers",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Destroys items inserted past capacity (keeps the drawer accepting)."
 },
 {
@@ -2744,7 +2744,7 @@
 "name": "Storage upgrade x9",
 "mod": "JABBA",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Core upgrade, uses 9 core slots: +576 stacks.",
 "slots": 9
 },
@@ -2753,7 +2753,7 @@
 "name": "Storage upgrade x27",
 "mod": "JABBA",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Core upgrade, uses 27 core slots: +1728 stacks.",
 "slots": 27
 },
@@ -3044,7 +3044,7 @@
 "name": "Diamond to Obsidian Chest Upgrade",
 "mod": "IronChest",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Right-click a placed chest of the first kind: it becomes the second kind and keeps its contents."
 },
 {
@@ -3132,7 +3132,7 @@
 "name": "Diamond to Obsidian Tank Upgrade",
 "mod": "irontank",
 "kind": "upgrade",
-"stage": "MV",
+"stage": "LV",
 "rule": "Right-click a placed tank of the first kind: it becomes the second kind and keeps its fluid."
 },
 {

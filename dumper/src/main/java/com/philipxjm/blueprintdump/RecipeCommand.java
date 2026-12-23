@@ -57,7 +57,9 @@ import com.google.gson.GsonBuilder;
  * <li>{@code nei.json}: each NEI tab dumped: id, name, handler class, recipe count, and its
  * catalysts (the machines and workstations NEI shows beside it) as item indexes.</li>
  * <li>{@code machines.json}: each GregTech machine id with its class chain, tier and the recipe
- * maps it runs, so a recipe map's tier is the tier of the cheapest machine that runs it.</li>
+ * maps it runs, so a recipe map's tier is the tier of the cheapest machine that runs it. Steam
+ * multiblocks have {@code tierRecipes}: the voltage tier of the recipes they run up to, read on the
+ * unbuilt machine (the lowest casing's limit where the casings decide).</li>
  * </ul>
  */
 public class RecipeCommand extends CommandBase {
@@ -675,6 +677,10 @@ public class RecipeCommand extends CommandBase {
             m.put("chain", chain);
             Object tier = field(mte, "mTier");
             if (tier instanceof Number) m.put("tier", ((Number) tier).intValue());
+            if (chain.contains("MTESteamMultiBlockBase")) {
+                Object tierRecipes = call(mte, "getTierRecipes");
+                if (tierRecipes instanceof Number) m.put("tierRecipes", ((Number) tierRecipes).intValue());
+            }
             m.put("maps", maps);
             out.add(m);
         }
