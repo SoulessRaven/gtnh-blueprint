@@ -344,17 +344,104 @@ writeFileSync(join(dir, "tiers.json"), JSON.stringify({ stages: STAGES, items: o
 console.log(`${passes} passes; ${Object.keys(out).length} items with a stage, ${unreached} no recipe reaches`);
 console.log(STAGES.map((s, i) => `${s} ${counts[i]}`).join(", "));
 
-// node scripts/compute-tiers.mjs --explain <item key>...: every recipe that makes it, with what holds it back.
+// node scripts/compute-tiers.mjs --explain <item key>... [--depth N] [--all] [--fake]
+// Why an item has its stage: the recipe that gives it, what decides that recipe (its machine, its voltage, coil heat
+// or one ingredient), then the same for that, down to --depth steps (default 4). --all lists every other recipe that
+// makes the item too, --fake also NEI's picture-only ones (shimmer, recycling views).
 const ex = process.argv.indexOf("--explain");
-if (ex > 0) for (const key of process.argv.slice(ex + 1)) {
-  const i = items.indexOf(key);
-  console.log(`\n${key}: ${i < 0 ? "not in the dump" : stage[i] >= INF ? "no stage" : STAGES[stage[i]] + " via " + via[i]}`);
-  if (i < 0) continue;
-  for (const r of recipes) {
-    if (!(r.out ?? []).some(o => o[0] === i)) continue;
-    const name = s => (s >= INF ? "X" : STAGES[s]);
-    const ins = (r.in ?? []).map(([a, n]) => `${items[alts[a][0]]}${alts[a].length > 1 ? `(+${alts[a].length - 1})` : ""}x${n}=${name(altStage(a))}`);
-    const fl = (r.fin ?? []).map(([f]) => `${f}=${name(fluid(f))}`);
-    console.log(`  ${r.fake ? "[fake] " : ""}${r.t} ${r.map ?? ""} eut ${r.eut ?? "-"}: machine ${name(machineStage(r))} -> ${name(recipeStage(r))} | ${[...ins, ...fl].filter(x => !/=Steam$/.test(x)).join(", ")}`);
+if (ex > 0) {
+  const args = process.argv.slice(ex + 1);
+  const flag = f => args.includes(f);
+  const di = args.indexOf("--depth");
+  const depth = di >= 0 ? Number(args[di + 1]) : 4;
+  const keys = args.filter((a, j) => !a.startsWith("--") && !(di >= 0 && j === di + 1));
+  const name = s => (s >= INF ? "none" : STAGES[s]);
+  const byRid = new Map(recipes.map(r => [r.rid, r]));
+  /** The cheapest choice of an ingredient slot. */
+  const cheapest = a => alts[a].reduce((b, i) => (itemStage(i) < itemStage(b) ? i : b), alts[a][0]);
+  /** The machine behind machineStage(r), and why it needs that stage. */
+  function machineOf(r) {
+    if (r.t === "craft" || r.t === "furnace" || r.t === "thaum") return { need: STONE, why: "by hand" };
+    if (r.t === "inscriber") return { item: inscriber, need: builtStage(inscriber), why: "machine" };
+    if (r.t === "nei") {
+      const c = neiTabs.get(r.map) ?? [];
+      if (!c.length) return { need: STONE, why: "by hand (no machine beside the tab)" };
+      const item = c.reduce((b, i) => (builtStage(i) < builtStage(b) ? i : b), c[0]);
+      return { item, need: builtStage(item), why: "cheapest machine beside the tab" };
+    }
+    if (r.t === "gt" && HAND_CHISEL.test(r.map)) return { need: STONE, why: "the hand chisel" };
+    const eut = Math.abs(r.eut ?? 0);
+    if (r.t === "asl") {
+      const v = voltStage(voltTier(r.eut)), research = r.research !== undefined ? itemStage(r.research) : STONE;
+      const need = Math.max(builtStage(assemblyLine), v, research);
+      return { item: assemblyLine, need, why: need === research && research > Math.max(builtStage(assemblyLine), v) ? `research item ${items[r.research]}` : need === v && v > builtStage(assemblyLine) ? `${eut} EU/t` : "machine" };
+    }
+    let best = { need: INF, why: "no machine runs this map at this EU/t" };
+    for (const m of mapMachines.get(r.map) ?? []) {
+      const s = builtStage(m.item);
+      let need, why;
+      if (m.kind === "stone") { need = s; why = "machine"; }
+      else if (m.kind === "steam" || m.kind === "steammulti") { if (eut > V[m.tier]) continue; need = Math.max(s, STEAM); why = "steam machine"; }
+      else if (m.kind === "basic") { if (V[m.tier] * (AMPERAGE[map(r)] ?? 1) < eut) continue; need = Math.max(s, voltStage(Math.max(m.tier, 1))); why = need > s ? `${eut} EU/t needs a ${STAGES[need]} machine` : "machine"; }
+      else { need = Math.max(s, voltStage(multiTier(eut))); why = need > s ? `${eut} EU/t on two 2 A hatches` : "machine"; }
+      if (need < best.need) best = { item: m.item, need, why };
+    }
+    if (r.sv && /blastfurnace/i.test(r.map) && heatStage(r.sv) > best.need) best = { ...best, need: heatStage(r.sv), why: `${r.sv} K needs those coils` };
+    return best;
+  }
+  function map(r) { return r.map; }
+  const seen = new Set();
+  function explain(i, left, pad) {
+    const k = items[i];
+    const s = itemStage(i);
+    if (seen.has(i)) { console.log(`${pad}${k}: ${name(s)} (above)`); return; }
+    seen.add(i);
+    if (s >= INF) { console.log(`${pad}${k}: no recipe reaches it`); return; }
+    if (via[i] === "found" || rid[i] < 0) { console.log(`${pad}${k}: ${name(s)}, ${via[i] === "found" ? "found in the world" : `via ${via[i]}`}`); return; }
+    const r = byRid.get(rid[i]);
+    const m = machineOf(r);
+    const ins = (r.in ?? []).map(([a, n]) => ({ item: cheapest(a), n, more: alts[a].length - 1, s: altStage(a) }));
+    const fl = (r.fin ?? []).map(([f, n]) => ({ f, n, s: fluid(f) }));
+    const where = r.map ? ` ${r.map.replace(/^gt\.recipe\./, "")}` : "";
+    const eu = r.eut ? `, ${Math.abs(r.eut)} EU/t` : "";
+    console.log(`${pad}${k}: ${name(s)} (recipe ${r.rid}: ${r.t}${where}${eu})`);
+    const mach = m.item !== undefined ? `${items[m.item]} ${name(builtStage(m.item))}` : m.why;
+    const top = [m.need, ...ins.map(x => x.s), ...fl.map(x => x.s)].reduce((a, b) => Math.max(a, b), STONE);
+    console.log(`${pad}  machine: ${mach}${m.item !== undefined && m.need > builtStage(m.item) ? `, needs ${name(m.need)}: ${m.why}` : ""}${m.need === top && top > STONE ? "  <- decides" : ""}`);
+    let decider = m.need === top && top > STONE ? { machine: true } : null;
+    for (const x of ins) {
+      const mark = !decider && x.s === top && top > STONE ? "  <- decides" : "";
+      if (mark) decider = x;
+      console.log(`${pad}  ${x.n}x ${items[x.item]}${x.more ? ` (or ${x.more} more)` : ""}: ${name(x.s)}${mark}`);
+    }
+    for (const x of fl) {
+      const mark = !decider && x.s === top && top > STONE ? "  <- decides" : "";
+      if (mark) decider = x;
+      console.log(`${pad}  ${x.n ?? ""} ${x.f}: ${name(x.s)}${mark}`);
+    }
+    if (left <= 1 || !decider || decider.f) return;
+    if (!decider.machine) return explain(decider.item, left - 1, pad + "    ");
+    if (m.item === undefined || m.need > builtStage(m.item)) return; // voltage or heat, not the machine, decides
+    const st = structureStage.get(m.item) ?? STONE;
+    if (st > stage[m.item]) {
+      const variant = (structures.get(m.item) ?? []).find(v => v.reduce((a, b) => Math.max(a, typeof b === "number" ? stage[b] : STONE), STONE) === st);
+      const block = variant?.find(b => typeof b === "number" && stage[b] === st);
+      console.log(`${pad}    ${items[m.item]}'s structure: ${name(st)}, cheapest variant${block !== undefined ? `, held back by ${items[block]}` : ""}`);
+      if (block !== undefined) explain(block, left - 1, pad + "    ");
+    } else explain(m.item, left - 1, pad + "    ");
+  }
+  for (const key of keys) {
+    const i = items.indexOf(key);
+    console.log("");
+    if (i < 0) { console.log(`${key}: not in the dump`); continue; }
+    explain(i, depth, "");
+    if (!flag("--all")) continue;
+    console.log("  every recipe that makes it:");
+    for (const r of recipes) {
+      if (!(r.out ?? []).some(o => o[0] === i) || (r.fake && !flag("--fake"))) continue;
+      const ins = (r.in ?? []).map(([a, n]) => `${items[alts[a][0]]}${alts[a].length > 1 ? `(+${alts[a].length - 1})` : ""}x${n}=${name(altStage(a))}`);
+      const fl = (r.fin ?? []).map(([f]) => `${f}=${name(fluid(f))}`);
+      console.log(`    ${r.fake ? "[fake] " : ""}${r.rid}: ${r.t} ${r.map ?? ""} eut ${r.eut ?? "-"}: machine ${name(machineStage(r))} -> ${name(recipeStage(r))} | ${[...ins, ...fl].filter(x => !/=(Stone|Steam)$/.test(x)).join(", ")}`);
+    }
   }
 }

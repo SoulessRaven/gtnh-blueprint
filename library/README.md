@@ -392,8 +392,12 @@ battery buffers, tanks...) and every other mod's block with a tile entity.
   presses, Ancient Debris) are Stone; recycling, melting down, loot, quest rewards and
   NEI information tabs do not count as a way to make something; recipes the
   dump does not cover leave `stage` out. `node scripts/compute-tiers.mjs
-  --explain <item key>` lists every recipe for an item and what holds each
-  back.
+  --explain <item key>...` says why an item has its stage: the recipe that
+  gives it, what decides that recipe (its machine, its EU/t, coil heat or one
+  ingredient, marked `<- decides`), then the same for that, down to
+  `--depth N` steps (default 4). `--all` lists every other recipe for the
+  item too, and `--fake` adds NEI's picture-only ones. It writes the same
+  `tiers.json` as a normal run.
 - `facing` is where the front faces. The faces, the block's metadata and the
   tile entity data are the ones the game itself produced for that facing
   (GregTech: north turned, with `mFacing`/`mMainFacing` set). Blocks that are
